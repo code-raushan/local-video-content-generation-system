@@ -350,7 +350,12 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 
 - **FastMetal-5B** (Wan 2.2 TI2V, INT8 QAT, DMD2 3-step) via the native MLX runtime.
 - 121 frames at 24 fps, 704×1280, then loop/trim to the scene duration and upscale.
+- Measured here: **73–81 s per 5 s clip**, ~19.3 GB peak, zero swaps.
 - Weights are 19.5 GB. Without them the motion stage logs a warning and uses stills.
+- Text-to-video is prompt-sensitive. Wide, empty, environmental shots are stable;
+  macro/close-up prompts can hallucinate hands and produce colour strobing. Every
+  hero scene gets a dedicated `video_prompt` and the channel supplies `video_motifs`
+  (wide aisles, empty halls, corridors) to keep clips stable.
 - LTX-2.3 image-to-video and ACE-Step music are planned adapters, not shipped.
 
 ### Edit and audio
@@ -577,7 +582,9 @@ services/               external checkouts (gitignored)
 - No analytics ingest / hook bandit yet.
 - No fine-tuning or LoRA training.
 - Music is synthesized, not ACE-Step. SFX is synthesized, not a licensed library.
-- The motion backend is wired but untested until the 19.5 GB weights are complete.
+- T2V clips are short (5 s) and not image-conditioned, so hero shots must be wide and
+  atmospheric. Macro prompts can produce hands or colour flicker; the pipeline now
+  forces `video_motifs`, but this is still the least predictable stage.
 - Telegram and rclone are code-complete but need real credentials to verify.
 
 ### Network and secrets
@@ -651,9 +658,13 @@ Measured on an M4 Pro / 24 GB:
 | voice (Kokoro, 7 scenes) | 26 s |
 | align (Whisper) | 6 s |
 | stills (12 × FLUX) | 279 s |
-| edit (Remotion) | 39 s |
+| motion (2 × FastMetal, 121 frames) | 132 s |
+| edit (Remotion) | 45 s |
 | master | 7 s |
-| **total** | **~6.5 min** |
+| **total** | **~8.9 min for 47 s** |
+
+Without hero clips the same reel is ~6.5 min. A 30 s reel with two hero clips is
+roughly 7–8 min on this machine.
 
 A real 47.3 s, 17 MB master is included as screenshots only (media is gitignored).
 See [`docs/STATUS.md`](docs/STATUS.md) for the current model download state, open work

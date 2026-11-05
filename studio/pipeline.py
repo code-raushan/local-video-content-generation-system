@@ -205,6 +205,7 @@ def stage_storyboard(ctx: Ctx) -> None:
     spans = [tuple(x) for x in ctx.data("audio/spans.json")]
     words = ctx.data("align.json") or []
     brand = ctx.channel.get("brand") or {}
+    video_motifs = brand.get("video_motifs") or []
     motion_backend = settings()["backends"].get("motion", "none")
 
     scenes = []
@@ -232,6 +233,11 @@ def stage_storyboard(ctx: Ctx) -> None:
                 {"visual": scene.visual},
                 brand.get("visual_style", "cinematic editorial photography"),
             ),
+            "video_prompt": (
+                f"{video_motifs[i % len(video_motifs)]}. Empty scene, no people, "
+                "no hands, no text, no logos. Slow dolly forward, stable exposure, "
+                "cinematic film grain."
+            ) if (visual_type == "ai_video" and video_motifs) else "",
             "motion_prompt": scene.motion_prompt,
             "transition": transition,
             "words": words[i] if i < len(words) else [],
@@ -371,11 +377,15 @@ def stage_motion(ctx: Ctx) -> None:
             ctx.report((index + 0.1) / max(1, len(ai_scenes)), f"Hero clip {index + 1}/{len(ai_scenes)}")
             raw = clip_dir / f"{scene.id}_raw.mp4"
             out = clip_dir / f"{scene.id}.mp4"
-            prompt = f"{scene.image_prompt}. {scene.motion_prompt}. Cinematic camera motion."
+            prompt = scene.video_prompt or (
+                f"Wide cinematic establishing shot. {scene.image_prompt}. "
+                f"{scene.motion_prompt}. Empty scene, no people, no hands, no text, "
+                "no logos. Stable exposure, film grain."
+            )
             try:
                 meta = local_models.fastmetal_video(
-                    prompt, raw, width=704, height=1280, frames=121, fast=True,
-                    seed=42 + index,
+                    prompt, raw, width=704, height=1280, frames=121,
+                    fast=False, fast_spatial=True, seed=42 + index,
                 )
                 check([
                     "ffmpeg", "-y", "-loglevel", "error",

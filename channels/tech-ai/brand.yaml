@@ -33,3 +33,10 @@ grade:
   contrast: 1.08
   saturation: 0.92
   grain: 0.06
+
+video_motifs:
+  - wide empty data center aisle at night, rows of server racks on both sides, cool teal light
+  - wide shot of an empty industrial hall, overhead lights, long shadows
+  - wide dusk view of a power substation and unfinished building, no people
+  - slow tracking shot along a dark corridor with practical lights
+  - wide shot of an empty control room, screens glowing, no chairs

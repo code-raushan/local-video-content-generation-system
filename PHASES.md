@@ -76,20 +76,20 @@ QC 90/100, 17 MB master.
 - [x] Whisper large-v3-turbo word timestamps
 - [x] FLUX.2 klein 4B 4-bit keyframes
 - [x] Subprocess isolation, file-backed logs, memory gate
-- [~] FastMetal-5B video backend — code complete, weights 4.8/19.5 GB
+- [x] FastMetal-5B video backend — weights verified, 2 hero clips rendered
 - [ ] LTX-2.3 image-to-video backend
 - [ ] ACE-Step music backend
 - [ ] OOM downgrade ladder verified under load
 
-**Blocker:** FastMetal's UMT5 text encoder is 14 GB; single-stream HF downloads are
-throttled to ~145 KB/s on this network. `scripts/fetch_model.py` uses 16 connections,
-but the remaining 15 GB is an hours-long download.
+**Verified:** 19.5 GB downloaded and sha256-checked. 121-frame clips take 73–81 s at
+~19.3 GB peak, zero swaps. Full-spatial 121-frame runs exceed 24 GB; `--fast-spatial`
+is the working path.
 
 ---
 
 ## Next actions
 
-1. Finish the FastMetal download; run `studio bench --full` and one reel with 2 hero clips.
+1. Add a per-frame hue-variance QC check to catch colour strobing automatically.
 2. Add an end card that crossfades to the first frame (loop SSIM > 0.85).
 3. Verify Telegram + rclone with real credentials; add a nightly scheduler.
 4. Add the visual bible (cast, palette, lens language) to the image prompts.

@@ -124,7 +124,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
         try:
             meta = local_models.fastmetal_video(
                 "cinematic close-up of a server rack, slow dolly in, teal rim light",
-                out_dir / "clip.mp4", width=704, height=1280, frames=33, fast=True,
+                out_dir / "clip.mp4", width=704, height=1280, frames=33,
+                fast=False, fast_spatial=True,
             )
             results["video_fastmetal"] = {
                 "seconds": meta.get("seconds"), "engine": "FastMetal-5B", "frames": 33,

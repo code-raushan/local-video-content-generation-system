@@ -148,7 +148,7 @@ def flux_image(prompt: str, out: Path, *, width: int = 704, height: int = 1248,
 
 def fastmetal_video(prompt: str, out: Path, *, width: int = 704, height: int = 1280,
                     frames: int = 81, fps: int = 24, seed: int = 42,
-                    fast: bool = True) -> dict[str, Any]:
+                    fast: bool = False, fast_spatial: bool = True) -> dict[str, Any]:
     if not VIDEO_PY.exists() or not VIDEO_SCRIPT.exists():
         raise RuntimeError("video venv or FastVideo checkout missing")
     model = FASTMETAL_MODEL
@@ -172,6 +172,8 @@ def fastmetal_video(prompt: str, out: Path, *, width: int = 704, height: int = 1
     ]
     if fast:
         cmd.append("--fast")
+    if fast_spatial:
+        cmd.append("--fast-spatial")
     started = time.time()
     result = _run(cmd, timeout=5400)
     if result.returncode != 0 or not out.exists():

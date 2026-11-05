@@ -75,6 +75,7 @@ class StoryboardScene(BaseModel):
     beat: str = ""
     visual_type: Literal["still", "ai_video"] = "still"
     image_prompt: str = ""
+    video_prompt: str = ""
     motion_prompt: str = "slow cinematic push in"
     transition: Literal["cut", "fade", "wipe", "zoom"] = "fade"
     words: list[SceneWord] = Field(default_factory=list)

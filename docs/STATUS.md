@@ -1,27 +1,29 @@
 # STATUS — build & test log
 
-Last updated: 2026-11-05 (late)
+Last updated: 2026-11-06
 
-## Verified on this machine
+## Verified on this machine (M4 Pro, 24 GB)
 
 | Component | Model | Result |
 |---|---|---|
-| Script | `gpt-5.6-luna` via OpenCode Go | 89/100 on the script benchmark, real hook variants |
-| Critic | `gpt-5.6-luna` | rewrites hooks under 4/5, flags fabricated stats |
+| Script | `gpt-5.6-luna` via OpenCode Go | 89/100 on the script benchmark |
+| Critic | `gpt-5.6-luna` | rewrites hooks under 4/5, flags fabrication risk |
 | Research | Parallel Search | 8 sources, 6 sourced claims, real URLs |
 | Voice | Kokoro 82M 8-bit (MLX) | 48 kHz, 7 scenes in **26 s** |
 | Timing | Whisper large-v3-turbo (MLX) | word timestamps, **6 s** |
 | Keyframes | FLUX.2 klein 4B 4-bit | **22.7 s** per 704×1248 still, 3.6 GB peak MLX |
-| Edit | Remotion + ffmpeg | 47 s reel rendered in **39 s** |
-| Master | ffmpeg | H.264/AAC, 1080×1920, −15.3 LUFS, −1.2 dBTP |
-| QC | local checks | 90–95/100, loudness/loop/pacing/captions |
+| Video | FastMetal-5B (Wan 2.2 TI2V) | **73–81 s** per 121-frame 5 s clip, ~19.3 GB peak, 0 swaps |
+| Edit | Remotion + ffmpeg | 47 s reel rendered in **45 s** |
+| Master | ffmpeg | H.264/AAC, −15.3 LUFS, −1.2 dBTP, 23 MB |
+| QC | local checks | **95/100** on the hero-clip cut |
 
-**End-to-end result:** a 47.3 s, 17 MB reel with 7 scenes, 12 photoreal keyframes,
-authored kinetic captions, narration, score, sound design, captions file and cover.
+**End-to-end result:** a 47.3 s reel with 7 scenes, 12 FLUX keyframes, **2 real
+FastMetal hero clips**, Kokoro narration, Whisper timing, authored kinetic captions,
+score/SFX, captions file and cover.
 
 Project: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`
 
-## Stage timings (real run)
+## Stage timings (hero-clip run)
 
 ```
 research    11 s
@@ -29,58 +31,49 @@ script      26 s
 voice       26 s   (Kokoro, 7 scenes)
 align        6 s   (Whisper)
 storyboard   0 s
-stills     279 s   (12 FLUX keyframes, 23 s each)
-motion       0 s   (no video backend yet)
+stills     279 s   (12 FLUX keyframes)
+motion     132 s   (2 FastMetal clips, 121 frames each)
 music/sfx    0 s
-assemble    39 s   (Remotion)
+assemble    45 s   (Remotion)
 qc           2 s
 master       7 s
 ```
 
-~6.5 minutes of compute for a 47 s reel. Overnight batch capacity is real.
+~8.9 min of compute for a 47 s reel. Stills-only is ~6.5 min.
 
-## Model weights
+## FastMetal details
 
-| Model | Size | State |
-|---|---|---|
-| Kokoro 82M 8-bit | 334 MB | complete |
-| Whisper large-v3-turbo | 1.6 GB | complete |
-| FLUX.2 klein 4B 4-bit | 4.6 GB | complete |
-| FastMetal 5B (Wan 2.2 TI2V) | 19.5 GB | **incomplete** (4.8 GB / 19.5 GB) |
-
-FastMetal's text encoder is a 14 GB UMT5 shard set. The network throttles single
-streams to ~145 KB/s; `scripts/fetch_model.py` (aria2c, 16 connections) helps but the
-remaining 15 GB is an hours-long download. The adapter is wired and probes the weights;
-`studio doctor` correctly reports it as missing.
+- Weights: 19.5 GB, all files sha256-verified against the Hugging Face manifest.
+- 33-frame probe: **93 s**, 11.6 GB RSS, 14.3 GB peak footprint.
+- 121-frame clip: **73–81 s**, 3.5 GB RSS, 19.3 GB peak footprint, 0 swaps.
+- Memory ceiling: full-spatial 121 frames at 704×1280 exceeded 24 GB and was killed.
+  `--fast-spatial` (half-res denoise/decode) is the working path.
+- Prompt sensitivity is real. A macro close-up prompt hallucinated a hand and
+  strobed blue/red. Wide, empty, environmental prompts are stable. The storyboard now
+  assigns a `video_prompt` from channel `video_motifs`; hero scenes use those.
+- T2V is **not** image-conditioned. Hero clips are thematically consistent with the
+  still, not pixel-matched. LTX-2.3 image-to-video is the planned fix.
 
 ## Screenshots
 
-- `var/ui-dashboard.png` — studio overview
-- `var/ui-new.png` — new reel + idea generation entry point
-- `var/ui-gate-a-real.png` — Gate A with real FLUX keyframes
-- `var/ui-gate-b.png` — Gate B with the rendered cut
-- `var/ui-delivery.png` — finished master, caption, files
-- `var/ui-mobile.png` — mobile layout
-- `/tmp/flux_sheet.jpg`, `/tmp/flux_reel3.jpg` — keyframes and cut contact sheets
+- `docs/screenshots/dashboard.jpg`
+- `docs/screenshots/new-reel.jpg`
+- `docs/screenshots/gate-a.jpg`
+- `docs/screenshots/gate-b.jpg`
+- `docs/screenshots/delivery.jpg`
+- `docs/screenshots/mobile.jpg`
+- `docs/screenshots/reel.jpg` — contact sheet of the hero-clip cut
 
 ## What is still open
 
-1. **Video model runtime test** — blocked on the 19.5 GB FastMetal download. The
-   backend, memory gate, ffmpeg loop/trim and Remotion video path are implemented.
-2. **P4 remote verification** — launchd/Telegram/rclone code is in place; needs a bot
-   token and `rclone config` to verify end to end.
-3. **Loop score** — 0.71 SSIM because the final scene does not echo the opening frame.
-   A branded end card that crossfades to the first frame would raise it.
-4. **Scene count vs target** — the writer now enforces a word budget and drops surplus
-   middle beats, but long narrations can still produce 7–8 s scenes. B-roll splits
-   fixed the *visual* cut rate; narration pacing is the remaining limit.
-
-## How to see progress
-
-```bash
-studio serve --port 8787       # http://127.0.0.1:8787
-studio status                  # queue table
-studio status <project>        # per-stage progress
-```
-
-The UI polls every 1.5 s: stage rail, live event log, progress bar, review gates.
+1. **Loop score** — 0.67 SSIM; the final scene does not echo the opening frame.
+   A branded end card that crossfades to frame one would fix it.
+2. **Pacing** — QC passes because b-roll splits long scenes, but a 8 s narration still
+   means a single caption sits for 8 s. Word budget + critic help; scene splitting
+   would be better.
+3. **Remote verification** — launchd/Telegram/rclone code exists; needs a bot token
+   and `rclone config` to test end to end.
+4. **Analytics loop** — no IG/YouTube ingest or hook/template bandit yet.
+5. **Colour-flicker QC** — the strobe was caught by eye, not by the automated report.
+   A per-frame hue-variance check would make this a hard gate.
+6. **Image-to-video** — LTX-2.3 adapter planned for composition-consistent hero shots.
