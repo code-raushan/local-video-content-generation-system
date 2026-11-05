@@ -1,0 +1,13 @@
+{
+  "id": "contrarian",
+  "name": "Contrarian",
+  "description": "Challenge the standard story, then reveal the mechanism. Highest share-rate format.",
+  "target_seconds": 28,
+  "max_seconds": 40,
+  "beats": ["hook", "context", "step", "step", "twist", "payoff"],
+  "cut_style": "soft",
+  "caption_style": "kinetic_bold",
+  "hook_style": "statement",
+  "layers": { "ai_video": 0.1, "stills": 0.5, "graphics": 0.4 },
+  "music": { "bpm": 96, "energy": 0.35 }
+}

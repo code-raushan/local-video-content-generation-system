@@ -1,0 +1,38 @@
+slug: tech-ai
+name: Signal / Noise
+niche: tech_ai_business
+
+positioning: >
+  Contrarian, concrete takes on AI infrastructure and business models, for engineers
+  and technical founders who ship.
+audience: senior engineers, technical founders, PMs
+promise: one non-obvious thing in under 30 seconds
+language: en
+tone: [concrete, skeptical, dry-witty]
+point_of_view: most AI narratives describe the surface and miss the incentive structure
+
+banned_angles:
+  - generic "AI will change everything" takes
+  - hype without a mechanism
+  - listicles with no argument
+
+defaults:
+  template_pool: [contrarian, mechanism, teardown, story_arc, news_reaction]
+  target_seconds: 28
+  cta: Follow for the parts the headlines skip.
+  music:
+    bpm: 96
+    energy: 0.35
+
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+
+cadence:
+  per_night: 3
+  publish_window: "07:00-09:00"
+
+publishing:
+  drive_folder: "gdrive:Reels/tech-ai"
+  disclosure: ai_generated

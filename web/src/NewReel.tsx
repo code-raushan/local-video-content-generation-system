@@ -1,0 +1,261 @@
+import React, { useMemo, useState } from "react";
+import { api, Channel, Idea, ProjectDetail } from "./api";
+
+const EXAMPLES = [
+  "Why Nvidia dominates AI infrastructure",
+  "The real reason subscription businesses fail",
+  "What actually happens when a model gets cheaper",
+  "Why every AI startup is becoming a services company",
+  "The hidden cost of moving fast in hardware",
+];
+
+export function NewReel({
+  channels,
+  notify,
+  onCreated,
+}: {
+  channels: Channel[];
+  notify: (message: string, error?: boolean) => void;
+  onCreated: (project: ProjectDetail) => void;
+}) {
+  const [channelSlug, setChannelSlug] = useState(channels[0]?.slug ?? "");
+  const [idea, setIdea] = useState("");
+  const [template, setTemplate] = useState("");
+  const [seconds, setSeconds] = useState(28);
+  const [busy, setBusy] = useState(false);
+  const [ideas, setIdeas] = useState<Idea[]>([]);
+  const [ideasBusy, setIdeasBusy] = useState(false);
+
+  const channel = channels.find((c) => c.slug === channelSlug) ?? channels[0];
+  const templates = channel?.templates ?? [];
+  const activeTemplate = template || templates[0]?.id || "";
+
+  const canStart = useMemo(() => idea.trim().length >= 8 && channel, [idea, channel]);
+
+  const start = async () => {
+    if (!channel || !canStart) return;
+    setBusy(true);
+    try {
+      const project = await api.create({
+        channel: channel.slug,
+        idea: idea.trim(),
+        template: activeTemplate,
+        options: { target_seconds: seconds },
+      });
+      notify("Production queued");
+      onCreated(project);
+    } catch (error) {
+      notify(String(error), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">New reel</h1>
+          <p className="page-sub">
+            Start with an idea, not a prompt. The writer handles hook, structure and shot list;
+            you review the story before any expensive rendering happens.
+          </p>
+        </div>
+      </div>
+
+      <div className="form-grid">
+        <div className="stack" style={{ gap: 16 }}>
+          <div className="card card-pad">
+            <div className="card-title" style={{ marginBottom: 12 }}>
+              1 · Channel
+            </div>
+            <div className="channel-grid">
+              {channels.map((item) => (
+                <div
+                  key={item.slug}
+                  className={`channel-card ${item.slug === channel?.slug ? "selected" : ""}`}
+                  onClick={() => {
+                    setChannelSlug(item.slug);
+                    setTemplate("");
+                  }}
+                >
+                  <div className="channel-name">
+                    <span
+                      className="swatch"
+                      style={{ background: item.palette?.accent ?? "#888" }}
+                    />
+                    {item.name}
+                  </div>
+                  <div className="channel-desc">
+                    {item.positioning || item.niche}
+                  </div>
+                  <div className="row tiny faint" style={{ marginTop: 8 }}>
+                    <span>{item.handle}</span>
+                    <span>·</span>
+                    <span>{item.templates.length} templates</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card card-pad">
+            <div className="row" style={{ marginBottom: 12 }}>
+              <div className="card-title">2 · The idea</div>
+              <div className="spacer" />
+              <button
+                className="btn btn-sm"
+                disabled={ideasBusy || !channel}
+                onClick={async () => {
+                  if (!channel) return;
+                  setIdeasBusy(true);
+                  try {
+                    const data = await api.ideas(channel.slug, 6);
+                    setIdeas(data.ideas);
+                  } catch (error) {
+                    notify(String(error), true);
+                  } finally {
+                    setIdeasBusy(false);
+                  }
+                }}
+              >
+                {ideasBusy ? "Thinking…" : "Suggest ideas"}
+              </button>
+            </div>
+            <textarea
+              className="idea-box"
+              placeholder="A specific claim, question or story. e.g. 'Why Nvidia dominates AI infrastructure'"
+              value={idea}
+              onChange={(event) => setIdea(event.target.value)}
+            />
+            {ideas.length > 0 ? (
+              <div className="stack" style={{ gap: 8, marginTop: 12 }}>
+                {ideas.map((item) => (
+                  <div
+                    key={item.title}
+                    className="template-row"
+                    onClick={() => setIdea(item.title)}
+                  >
+                    <div className="hook-score">{item.score.toFixed(0)}</div>
+                    <div>
+                      <div className="template-name">{item.title}</div>
+                      <div className="template-desc">{item.angle}</div>
+                      <div className="tiny" style={{ color: "var(--accent)", marginTop: 5 }}>
+                        {item.hook}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <div className="chips" style={{ marginTop: 12 }}>
+              {EXAMPLES.map((example) => (
+                <button className="chip" key={example} onClick={() => setIdea(example)}>
+                  {example}
+                </button>
+              ))}
+            </div>
+            <p className="tiny faint" style={{ marginBottom: 0, marginTop: 12 }}>
+              Be specific. "AI is changing everything" gives you a generic reel; a claim with a
+              mechanism gives the writer something to argue with.
+            </p>
+          </div>
+
+          <div className="card card-pad">
+            <div className="card-title" style={{ marginBottom: 12 }}>
+              3 · Format
+            </div>
+            <div className="template-list">
+              {templates.map((item) => (
+                <div
+                  key={item.id}
+                  className={`template-row ${item.id === activeTemplate ? "selected" : ""}`}
+                  onClick={() => setTemplate(item.id)}
+                >
+                  <div className="radio" />
+                  <div>
+                    <div className="template-name">{item.name}</div>
+                    <div className="template-desc">{item.description}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="divider" />
+            <div className="row wrap">
+              <span className="tiny faint">Target length</span>
+              {[22, 28, 35, 45].map((value) => (
+                <button
+                  key={value}
+                  className="chip"
+                  style={
+                    seconds === value
+                      ? { borderColor: "var(--accent)", color: "var(--text)" }
+                      : undefined
+                  }
+                  onClick={() => setSeconds(value)}
+                >
+                  {value}s
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="stack" style={{ gap: 14, position: "sticky", top: 74 }}>
+          <div className="card card-pad">
+            <div className="card-title">Production plan</div>
+            <div className="stack" style={{ marginTop: 14, gap: 11 }}>
+              {[
+                ["Research", "Sourced claims, or a clearly marked unverified brief"],
+                ["Script", "Hook variants, structure, scene narration"],
+                ["Voice + timing", "Narration drives every duration"],
+                ["Keyframes", "One visual per scene, on-brand"],
+                ["Review A", "You approve the story before spend"],
+                ["Motion + sound", "Camera moves, score, sound design"],
+                ["Edit", "Remotion composition at 1080×1920"],
+                ["Review B", "Watch the cut, regenerate scenes, export"],
+              ].map(([name, note], index) => (
+                <div className="row" key={name} style={{ alignItems: "flex-start" }}>
+                  <div className="scene-num">{String(index + 1).padStart(2, "0")}</div>
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 600 }}>{name}</div>
+                    <div className="tiny faint" style={{ marginTop: 2, lineHeight: 1.45 }}>
+                      {note}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="card card-pad">
+            <div className="row tiny faint">
+              <span>Channel</span>
+              <b style={{ marginLeft: "auto", color: "var(--text)" }}>{channel?.name ?? "—"}</b>
+            </div>
+            <div className="row tiny faint" style={{ marginTop: 7 }}>
+              <span>Template</span>
+              <b style={{ marginLeft: "auto", color: "var(--text)" }}>{activeTemplate}</b>
+            </div>
+            <div className="row tiny faint" style={{ marginTop: 7 }}>
+              <span>Target</span>
+              <b style={{ marginLeft: "auto", color: "var(--text)" }}>{seconds}s · 9:16</b>
+            </div>
+            <button
+              className="btn btn-primary"
+              style={{ width: "100%", justifyContent: "center", marginTop: 16 }}
+              disabled={!canStart || busy}
+              onClick={start}
+            >
+              {busy ? "Starting…" : "Start production"}
+            </button>
+            <p className="tiny faint" style={{ marginBottom: 0, marginTop: 10, lineHeight: 1.5 }}>
+              You will be asked to approve the script + keyframes, then the final cut.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

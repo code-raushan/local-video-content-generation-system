@@ -1,0 +1,10 @@
+backend: kokoro
+model: models/Kokoro-82M-8bit
+mlx_voice: bm_daniel
+speed: 0.98
+fallback_backend: say
+voice: Daniel
+fallback: Samantha
+rate: 168
+gap: 0.2
+sample_rate: 48000

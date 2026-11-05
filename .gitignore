@@ -1,0 +1,37 @@
+# Python
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# JS
+node_modules/
+web/dist/
+renderer/out/
+
+# Generated media
+renderer/public/projects/
+renderer/props/
+projects/*
+models/*
+var/*
+!models/.gitkeep
+!projects/.gitkeep
+!var/.gitkeep
+*.aria2
+*.incomplete
+
+# Local services / model checkouts
+services/FastVideo/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Tooling artifacts
+.playwright-mcp/
+.DS_Store
+*.log

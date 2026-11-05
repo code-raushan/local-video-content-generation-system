@@ -1,0 +1,13 @@
+{
+  "id": "news_reaction",
+  "name": "News reaction",
+  "description": "Fast, 20-second reaction to a story. Hard cuts, one b-roll beat.",
+  "target_seconds": 22,
+  "max_seconds": 30,
+  "beats": ["hook", "context", "why", "why", "twist", "payoff"],
+  "cut_style": "hard",
+  "caption_style": "kinetic_bold",
+  "hook_style": "statement",
+  "layers": { "ai_video": 0.1, "stills": 0.4, "graphics": 0.5 },
+  "music": { "bpm": 112, "energy": 0.45 }
+}

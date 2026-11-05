@@ -1,0 +1,316 @@
+"""FastAPI app: JSON API + built studio UI."""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import db, ideas, notify, pipeline
+from .config import (
+    ROOT,
+    WEB_DIST,
+    list_channels,
+    load_channel,
+    save_settings,
+    settings,
+)
+from .util import available_ram_gb, free_gb, read_json
+
+app = FastAPI(title="Local Reels Studio", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("startup")
+def _startup() -> None:
+    db.init_db()
+    db.sync_channels()
+    pipeline.RUNNER.start()
+
+
+class NewProject(BaseModel):
+    channel: str
+    idea: str
+    template: str | None = None
+    options: dict[str, Any] = {}
+
+
+class Approval(BaseModel):
+    gate: str
+    decision: str = "approved"
+    feedback: str = ""
+
+
+class Revision(BaseModel):
+    scope: str = "script"
+    feedback: str = ""
+
+
+class SettingsPatch(BaseModel):
+    data: dict[str, Any]
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    current = pipeline.RUNNER._current  # noqa: SLF001 - intentional status probe
+    return {
+        "ok": True,
+        "version": app.version,
+        "time": db.now(),
+        "backends": settings()["backends"],
+        "runner": {
+            "current": current,
+            "queued": pipeline.RUNNER.queue.qsize(),
+            "paused": pipeline.RUNNER.paused,
+        },
+        "notifications": notify.status(),
+        "system": {
+            "free_gb": round(free_gb(), 1),
+            "available_ram_gb": round(available_ram_gb(), 1),
+            "remotion": (ROOT / "renderer/node_modules/.bin/remotion").exists(),
+            "ffmpeg": (ROOT / "var").exists(),
+        },
+    }
+
+
+@app.get("/api/channels")
+def channels() -> list[dict[str, Any]]:
+    out = []
+    for channel in list_channels():
+        out.append({
+            "slug": channel["slug"],
+            "name": channel.get("name"),
+            "niche": channel.get("niche"),
+            "positioning": channel.get("positioning"),
+            "audience": channel.get("audience"),
+            "tone": channel.get("tone"),
+            "palette": channel.get("brand", {}).get("palette"),
+            "handle": channel.get("brand", {}).get("handle"),
+            "templates": [
+                {"id": key, "name": value.get("name", key), "description": value.get("description", "")}
+                for key, value in (channel.get("templates") or {}).items()
+            ],
+            "defaults": channel.get("defaults"),
+            "autonomy": channel.get("autonomy"),
+            "error": channel.get("error"),
+        })
+    return out
+
+
+@app.get("/api/channels/{slug}")
+def channel_detail(slug: str) -> dict[str, Any]:
+    try:
+        return load_channel(slug)
+    except FileNotFoundError:
+        raise HTTPException(404, "unknown channel") from None
+
+
+@app.get("/api/ideas")
+def generate_ideas(channel: str, n: int = 6) -> dict[str, Any]:
+    try:
+        load_channel(channel)
+    except FileNotFoundError:
+        raise HTTPException(404, "unknown channel") from None
+    return {"ideas": ideas.generate(channel, min(n, 12))}
+
+
+@app.get("/api/projects")
+def projects(channel: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    sql = "SELECT * FROM projects"
+    params: list[Any] = []
+    if channel:
+        sql += " WHERE channel=?"
+        params.append(channel)
+    sql += " ORDER BY created_at DESC LIMIT ?"
+    params.append(limit)
+    rows = db.query(sql, params)
+    out = []
+    for row in rows:
+        payload = db.project_payload(row)
+        jobs = payload.pop("jobs", [])
+        artifacts = payload.pop("artifacts", [])
+        payload["stage"] = next(
+            (j["stage"] for j in jobs if j["status"] == "running"), payload.get("stage")
+        )
+        payload["progress"] = round(
+            sum(j["progress"] for j in jobs) / max(1, len(jobs)), 2
+        )
+        payload["final"] = next(
+            (a["path"] for a in artifacts if a["stage"] == "master" and a["kind"] == "final"), None
+        )
+        payload["cover"] = next(
+            (a["path"] for a in artifacts if a["kind"] == "cover"), None
+        )
+        payload["thumb"] = _first_thumb(artifacts)
+        out.append(payload)
+    return out
+
+
+def _first_thumb(artifacts: list[dict[str, Any]]) -> str | None:
+    for artifact in artifacts:
+        if artifact["kind"] == "still":
+            return artifact["path"]
+    return None
+
+
+@app.post("/api/projects")
+def create_project(body: NewProject) -> dict[str, Any]:
+    try:
+        load_channel(body.channel)
+    except FileNotFoundError:
+        raise HTTPException(400, f"unknown channel: {body.channel}") from None
+    if not body.idea.strip():
+        raise HTTPException(400, "idea is required")
+    project = pipeline.create_project(body.channel, body.idea, body.template, body.options)
+    pipeline.RUNNER.enqueue(project["id"])
+    return pipeline.project_status(project["id"])
+
+
+@app.get("/api/projects/{project_id}")
+def project_detail(project_id: str) -> dict[str, Any]:
+    try:
+        payload = pipeline.project_status(project_id)
+    except KeyError:
+        raise HTTPException(404, "unknown project") from None
+    directory = ROOT / "projects" / payload["slug"]
+    payload["qc"] = read_json(directory / "qc.json")
+    payload["brief"] = read_json(directory / "brief.json")
+    payload["script"] = read_json(directory / "script.json")
+    payload["storyboard"] = read_json(directory / "storyboard.json")
+    payload["chapters"] = [
+        {"stage": stage, "label": label, "order": i}
+        for i, (stage, label) in enumerate(pipeline.STAGES)
+    ]
+    return payload
+
+
+@app.get("/api/projects/{project_id}/events")
+def project_events(project_id: str, after: int = 0, limit: int = 400) -> dict[str, Any]:
+    rows = db.query(
+        "SELECT * FROM events WHERE project_id=? AND id>? ORDER BY id ASC LIMIT ?",
+        (project_id, after, limit),
+    )
+    return {"events": rows, "last": rows[-1]["id"] if rows else after}
+
+
+@app.post("/api/projects/{project_id}/approve")
+def approve(project_id: str, body: Approval) -> dict[str, Any]:
+    try:
+        project = pipeline.approve(project_id, body.gate, body.decision, body.feedback)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+    return pipeline.project_status(project["id"])
+
+
+@app.post("/api/projects/{project_id}/revise")
+def revise(project_id: str, body: Revision) -> dict[str, Any]:
+    try:
+        project = pipeline.revise(project_id, body.scope, body.feedback)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, str(exc)) from exc
+    return pipeline.project_status(project["id"])
+
+
+@app.post("/api/projects/{project_id}/resume")
+def resume(project_id: str) -> dict[str, Any]:
+    project = db.one("SELECT * FROM projects WHERE id=?", (project_id,))
+    if not project:
+        raise HTTPException(404, "unknown project")
+    db.execute("UPDATE projects SET status='queued', updated_at=? WHERE id=?",
+               (db.now(), project_id))
+    pipeline.RUNNER.enqueue(project_id)
+    return pipeline.project_status(project_id)
+
+
+@app.delete("/api/projects/{project_id}")
+def delete_project(project_id: str) -> dict[str, Any]:
+    project = db.one("SELECT * FROM projects WHERE id=?", (project_id,))
+    if not project:
+        raise HTTPException(404, "unknown project")
+    import shutil
+
+    shutil.rmtree(ROOT / "projects" / project["slug"], ignore_errors=True)
+    for table in ("jobs", "artifacts", "versions", "events", "approvals"):
+        db.execute(f"DELETE FROM {table} WHERE project_id=?", (project_id,))
+    db.execute("DELETE FROM projects WHERE id=?", (project_id,))
+    return {"ok": True}
+
+
+@app.get("/api/file")
+def get_file(path: str = Query(...)) -> FileResponse:
+    candidate = (ROOT / path).resolve()
+    projects_root = (ROOT / "projects").resolve()
+    if not str(candidate).startswith(str(projects_root)):
+        raise HTTPException(403, "outside project storage")
+    if not candidate.exists() or not candidate.is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(candidate)
+
+
+@app.get("/api/projects/{project_id}/download")
+def download(project_id: str) -> FileResponse:
+    row = db.one(
+        "SELECT path FROM artifacts WHERE project_id=? AND stage='master' AND kind='final' "
+        "ORDER BY id DESC LIMIT 1", (project_id,)
+    )
+    if not row:
+        raise HTTPException(404, "final render not ready")
+    path = ROOT / row["path"]
+    if not path.exists():
+        raise HTTPException(404, "file missing")
+    return FileResponse(path, media_type="video/mp4", filename=path.name)
+
+
+@app.get("/api/settings")
+def get_settings() -> dict[str, Any]:
+    return settings()
+
+
+@app.put("/api/settings")
+def put_settings(body: SettingsPatch) -> dict[str, Any]:
+    save_settings(body.data)
+    return settings()
+
+
+@app.post("/api/system/pause")
+def pause() -> dict[str, Any]:
+    pipeline.RUNNER.paused = True
+    return {"paused": True}
+
+
+@app.post("/api/system/resume")
+def unpause() -> dict[str, Any]:
+    pipeline.RUNNER.paused = False
+    return {"paused": False}
+
+
+@app.get("/api/system/bench")
+def bench_results() -> dict[str, Any]:
+    out = {}
+    for path in sorted((ROOT / "var" / "bench").glob("*.json")):
+        out[path.stem] = read_json(path)
+    return out
+
+
+if WEB_DIST.exists():
+    app.mount("/", StaticFiles(directory=str(WEB_DIST), html=True), name="web")
+else:
+    @app.get("/")
+    def dev_hint() -> JSONResponse:
+        return JSONResponse({
+            "message": "Studio UI not built. Run `cd web && pnpm install && pnpm build`, "
+                       "or use the Vite dev server on :5173.",
+            "api": "/docs",
+        })

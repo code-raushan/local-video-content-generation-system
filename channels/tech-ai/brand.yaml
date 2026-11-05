@@ -1,0 +1,35 @@
+handle: "@signalnoise"
+palette:
+  bg: "#06070A"
+  panel: "#0E1116"
+  text: "#F4F2EC"
+  muted: "#8B9199"
+  accent: "#FF4D2E"
+  accent2: "#F2C14E"
+  line: "#23262D"
+
+fonts:
+  display: "Helvetica Neue"
+  mono: "SF Mono"
+
+visual_style: >
+  dark cinematic editorial photography, 35mm, shallow depth of field, practical light,
+  deep shadows, fine film grain, restrained colour, no text or logos
+
+visual_motifs:
+  - macro detail of a server rack in a dark data hall, teal rim light
+  - empty modern office at night, city lights through glass
+  - abstract machined metal gears, dramatic side light, dust in the air
+  - single chess piece on a concrete table, hard light, minimal
+  - wide shot of a control room, screens glowing in the dark
+  - dawn skyline through a window, calm, film grain
+  - low angle of a toll booth on an empty highway at dusk
+
+safe_area:
+  top: 220
+  bottom: 320
+
+grade:
+  contrast: 1.08
+  saturation: 0.92
+  grain: 0.06

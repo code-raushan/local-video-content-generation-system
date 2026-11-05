@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from studio import align, db, pipeline, writer
+from studio.config import load_channel
+from studio.schemas import Brief
+
+
+def test_channels_are_data():
+    tech = load_channel("tech-ai")
+    money = load_channel("money")
+    assert tech["name"] == "Signal / Noise"
+    assert "contrarian" in tech["templates"]
+    assert money["niche"] == "money_finance"
+    assert tech["brand"]["palette"]["accent"].startswith("#")
+    assert money["voice"]["backend"] == "kokoro"
+
+
+def test_local_script_is_structured():
+    channel = load_channel("tech-ai")
+    template = channel["templates"]["contrarian"]
+    brief = Brief(topic="Why Nvidia dominates AI infrastructure", angle="mechanism", summary="")
+    script = writer._local_script(brief, channel, template, {"target_seconds": 28})
+    assert 5 <= len(script.scenes) <= 8
+    assert script.word_count >= 45
+    for scene in script.scenes:
+        assert scene.caption == scene.caption.upper()
+        assert 1 <= len(scene.caption.split()) <= 4
+        assert "{" not in scene.narration
+    assert not any(ch.isdigit() for ch in " ".join(s.narration for s in script.scenes))
+
+
+def test_hook_scoring_prefers_specific():
+    generic = "AI is changing everything in many ways"
+    specific = "Almost every take on Nvidia's moat stops one question too early."
+    assert writer.score_hook(specific, "Nvidia") > writer.score_hook(generic, "AI")
+
+
+def test_alignment_covers_scene():
+    words = ["This", "is", "a", "test", "sentence."]
+    out = align.align_scene(words, 2.0, 5.0)
+    assert len(out) == 5
+    assert out[0]["start"] == pytest.approx(2.0, abs=0.01)
+    assert out[-1]["end"] <= 4.95
+    assert all(out[i]["end"] <= out[i + 1]["start"] + 0.001 for i in range(len(out) - 1))
+
+
+def test_project_jobs_and_revision(monkeypatch):
+    db.init_db()
+    monkeypatch.setattr(pipeline.RUNNER, "enqueue", lambda *_: None)
+    project = pipeline.create_project("tech-ai", "A test idea about inference costs")
+    assert project["status"] == "draft"
+    jobs = db.query("SELECT * FROM jobs WHERE project_id=?", (project["id"],))
+    assert len(jobs) == len(pipeline.STAGES)
+    assert jobs[0]["stage"] == "research"
+
+    pipeline.revise(project["id"], "script", "sharper")
+    row = db.one("SELECT status FROM projects WHERE id=?", (project["id"],))
+    assert row["status"] == "queued"
+    research_job = db.one(
+        "SELECT status FROM jobs WHERE project_id=? AND stage='research'", (project["id"],)
+    )
+    assert research_job["status"] == "pending"
+
+
+def test_versioned_storyboard_roundtrip(tmp_path: Path):
+    storyboard = {
+        "title": "Test",
+        "hook": "A hook",
+        "channel": "tech-ai",
+        "template": "contrarian",
+        "total_duration": 3.0,
+        "scenes": [{
+            "id": "scene_01", "index": 0, "start": 0, "duration": 3.0,
+            "narration": "hello", "caption": "HELLO", "words": [],
+        }],
+    }
+    from studio.schemas import Storyboard
+
+    parsed = Storyboard.model_validate(storyboard)
+    assert parsed.hook == "A hook"
+    path = tmp_path / "sb.json"
+    path.write_text(json.dumps(parsed.model_dump()))
+    assert json.loads(path.read_text())["scenes"][0]["caption"] == "HELLO"

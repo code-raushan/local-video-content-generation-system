@@ -1,0 +1,38 @@
+slug: money
+name: The Margin
+niche: money_finance
+
+positioning: >
+  Plain-spoken explainers about where the money actually goes, for people who want
+  the mechanism rather than the hot take.
+audience: operators, investors, curious professionals
+promise: you'll understand the incentive by the end
+language: en
+tone: [plain-spoken, precise, calm]
+point_of_view: follow the incentive, not the narrative
+
+banned_angles:
+  - stock tips
+  - get-rich-quick framing
+  - predictions without a mechanism
+
+defaults:
+  template_pool: [mechanism, contrarian, teardown, story_arc]
+  target_seconds: 32
+  cta: Follow for the parts the statements skip.
+  music:
+    bpm: 88
+    energy: 0.28
+
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+
+cadence:
+  per_night: 2
+  publish_window: "07:00-09:00"
+
+publishing:
+  drive_folder: "gdrive:Reels/money"
+  disclosure: ai_generated

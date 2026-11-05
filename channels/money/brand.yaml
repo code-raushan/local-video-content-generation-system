@@ -1,0 +1,35 @@
+handle: "@themargin"
+palette:
+  bg: "#07090B"
+  panel: "#101410"
+  text: "#F3F1E8"
+  muted: "#8C948C"
+  accent: "#7BE0AD"
+  accent2: "#E8C547"
+  line: "#212A24"
+
+fonts:
+  display: "Helvetica Neue"
+  mono: "SF Mono"
+
+visual_style: >
+  restrained documentary still life, warm practical light, deep shadow, 50mm,
+  tactile materials, subtle grain, no text or logos
+
+visual_motifs:
+  - close-up of a brass balance scale in low light
+  - handwritten ledger and fountain pen on a dark desk
+  - brutalist bank facade at dusk, long shadows
+  - stacked coins in hard side light, macro
+  - empty trading floor after hours, monitors glowing
+  - city financial district at dawn, long lens
+  - careful hands sorting documents under a desk lamp
+
+safe_area:
+  top: 220
+  bottom: 320
+
+grade:
+  contrast: 1.05
+  saturation: 0.88
+  grain: 0.07
