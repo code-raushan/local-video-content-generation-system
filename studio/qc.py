@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import statistics
 import subprocess
 import tempfile
 from pathlib import Path
@@ -55,6 +56,136 @@ def _loop_ssim(video: Path) -> float | None:
                       "-i", str(last), "-lavfi", "ssim", "-f", "null", "-"], timeout=120)
         match = re.search(r"All:([0-9.]+)", result.stdout + result.stderr)
         return float(match.group(1)) if match else None
+
+
+def _scene_sharpness(video: Path, scenes: list[dict[str, Any]]) -> dict[str, float]:
+    from PIL import Image, ImageFilter
+
+    scores: dict[str, float] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for scene in scenes:
+            t = float(scene.get("start", 0)) + float(scene.get("duration", 0)) * 0.5
+            frame = Path(tmp) / f"{scene['id']}.jpg"
+            subprocess.run([
+                "ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}",
+                "-i", str(video), "-frames:v", "1", "-vf", "scale=270:480",
+                str(frame),
+            ], capture_output=True, timeout=60)
+            if not frame.exists():
+                continue
+            with Image.open(frame) as img:
+                edges = img.convert("L").filter(ImageFilter.FIND_EDGES)
+                hist = edges.histogram()
+                total = sum(i * count for i, count in enumerate(hist))
+                scores[scene["id"]] = round(total / max(1, sum(hist)), 1)
+    return scores
+
+
+def _colour_flicker(video: Path, scenes: list[dict[str, Any]]) -> float:
+    """Largest mean-RGB jump inside a single scene (ignoring intentional cuts)."""
+    worst = 0.0
+    with tempfile.TemporaryDirectory() as tmp:
+        for scene in scenes:
+            start = float(scene.get("start", 0))
+            duration = float(scene.get("duration", 0))
+            if duration < 1.2:
+                continue
+            # A b-roll cut inside the scene is intentional; measure each shot separately.
+            cut = start + duration * 0.52 if scene.get("image_b") else None
+            # Ignore the fade in/out and the b-roll transition; they are intentional.
+            if cut:
+                spans = [(start + 0.45, cut - 0.30), (cut + 0.30, start + duration - 0.35)]
+            else:
+                spans = [(start + 0.45, start + duration - 0.35)]
+            for span_index, (span_start, span_end) in enumerate(spans):
+                span_duration = span_end - span_start
+                if span_duration < 0.9:
+                    continue
+                raw = Path(tmp) / f"{scene['id']}_{span_index}.rgb"
+                subprocess.run([
+                    "ffmpeg", "-y", "-loglevel", "error", "-ss", f"{span_start:.2f}",
+                    "-t", f"{span_duration:.2f}", "-i", str(video),
+                    "-vf", "fps=4,scale=32:32", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                    str(raw),
+                ], capture_output=True, timeout=60)
+                if not raw.exists():
+                    continue
+                data = raw.read_bytes()
+                means = []
+                for i in range(0, len(data) - 3071, 3072):
+                    frame = data[i:i + 3072]
+                    means.append(tuple(sum(frame[c::3]) / 1024 for c in range(3)))
+                for a, b in zip(means, means[1:]):
+                    worst = max(worst, max(abs(a[c] - b[c]) for c in range(3)))
+    return round(worst, 1)
+
+
+def clip_colour_jump(path: Path) -> float:
+    """Max mean-RGB jump between frames inside a generated clip."""
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = Path(tmp) / "clip.rgb"
+        subprocess.run([
+            "ffmpeg", "-y", "-loglevel", "error", "-an", "-i", str(path),
+            "-vf", "fps=6,scale=32:32", "-f", "rawvideo", "-pix_fmt", "rgb24",
+            str(raw),
+        ], capture_output=True, timeout=120)
+        if not raw.exists():
+            return 0.0
+        data = raw.read_bytes()
+    means = []
+    for i in range(0, len(data) - 3071, 3072):
+        frame = data[i:i + 3072]
+        means.append(tuple(sum(frame[c::3]) / 1024 for c in range(3)))
+    worst = 0.0
+    for a, b in zip(means, means[1:]):
+        worst = max(worst, max(abs(a[c] - b[c]) for c in range(3)))
+    return round(worst, 1)
+
+
+def clip_sharpness(path: Path) -> float:
+    from PIL import Image, ImageFilter
+
+    with tempfile.TemporaryDirectory() as tmp:
+        frame = Path(tmp) / "frame.jpg"
+        subprocess.run([
+            "ffmpeg", "-y", "-loglevel", "error", "-an", "-ss", "0.4", "-i", str(path),
+            "-frames:v", "1", "-vf", "scale=270:480", str(frame),
+        ], capture_output=True, timeout=60)
+        if not frame.exists():
+            return 0.0
+        with Image.open(frame) as img:
+            edges = img.convert("L").filter(ImageFilter.FIND_EDGES)
+            hist = edges.histogram()
+            return round(sum(i * c for i, c in enumerate(hist)) / max(1, sum(hist)), 1)
+
+
+def _rms_at(video: Path, at: float, before: bool) -> float | None:
+    start = max(0.0, at - 0.22) if before else at
+    result = run([
+        "ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-t", "0.20",
+        "-i", str(video), "-af", "volumedetect", "-f", "null", "-",
+    ], timeout=60)
+    match = re.search(r"mean_volume:\s*(-?[0-9.]+) dB", result.stderr)
+    return float(match.group(1)) if match else None
+
+
+def _audio_jumps(video: Path, scenes: list[dict[str, Any]]) -> tuple[float, list[str]]:
+    worst = 0.0
+    offenders = []
+    for scene in scenes:
+        at = float(scene.get("start", 0))
+        if at <= 0.2:
+            continue
+        before = _rms_at(video, at, True)
+        after = _rms_at(video, at, False)
+        if before is None or after is None:
+            continue
+        jump = abs(after - before)
+        if jump > worst:
+            worst = jump
+        if jump > 7.0:
+            offenders.append(f"{scene['id']} {jump:.1f} dB")
+    return round(worst, 1), offenders
 
 
 def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
@@ -162,6 +293,37 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
         add("safe", "Text inside safe area", "pass",
             f"top {safe.get('top', 220)} / bottom {safe.get('bottom', 320)}"
         )
+
+    sharpness = _scene_sharpness(video, scenes)
+    if sharpness:
+        median = statistics.median(sharpness.values())
+        exempt = {s["id"] for s in scenes if any(
+            word in str(s.get("beat", "")).lower() for word in ("cta", "loop", "caveat")
+        )}
+        soft = [k for k, v in sharpness.items() if k not in exempt and v < median * 0.55]
+        metrics["sharpness"] = sharpness
+        if soft:
+            add("sharpness", "Scene detail", "warn",
+                f"soft: {', '.join(soft)}", f"{min(sharpness.values()):.0f}")
+        else:
+            add("sharpness", "Scene detail", "pass", value=f"median {median:.0f}")
+
+    flicker = _colour_flicker(video, scenes)
+    metrics["colour_jump"] = flicker
+    if flicker > 35:
+        add("flicker", "No colour strobing", "fail", f"jump {flicker:.0f}/255")
+    elif flicker > 20:
+        add("flicker", "No colour strobing", "warn", f"jump {flicker:.0f}/255")
+    else:
+        add("flicker", "No colour strobing", "pass", value=f"jump {flicker:.0f}/255")
+
+    jump, offenders = _audio_jumps(video, scenes)
+    metrics["audio_jump_db"] = jump
+    if offenders:
+        add("audio_cuts", "Smooth scene transitions", "warn",
+            f"{len(offenders)} jump(s): {offenders[0]}", f"{jump:.1f} dB")
+    else:
+        add("audio_cuts", "Smooth scene transitions", "pass", value=f"max {jump:.1f} dB")
 
     fails = sum(1 for i in items if i.status == "fail")
     warns = sum(1 for i in items if i.status == "warn")

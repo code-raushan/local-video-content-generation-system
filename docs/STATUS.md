@@ -21,8 +21,8 @@ Last updated: 2026-11-06
 
 | Reel | Channel / template | Length | Stage total | QC | Output |
 |---|---|---|---|---|---|
-| "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **8.9 min** | 95 | 23 MB master, 2 FastMetal hero clips |
-| "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **7.5 min** | 95 | 17 MB master, 2 hero clips, sourced McKinsey/RevenueCat claims |
+| "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **12.4 min** | 90 | 51.5 MB master, 2 hero clips |
+| "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **11.9 min** | 95 | 41.1 MB master, 2 hero clips, sourced McKinsey/RevenueCat claims |
 
 Projects: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`,
 `projects/20261106-why-on-prem-software-quietly-loses-to-su-9041/`
@@ -43,14 +43,16 @@ qc           2 s
 master       7 s
 ```
 
-~7.5–8.9 min of compute per reel. Stills-only is ~6–7 min. Memory gate plus
-Remotion concurrency 1 keep the 24 GB ceiling safe.
+~12 min of compute per reel at the new quality profile. Memory gate plus Remotion
+concurrency 1 keep the 24 GB ceiling safe.
 
 ## FastMetal details
 
 - Weights: 19.5 GB, all files sha256-verified against the Hugging Face manifest.
 - 33-frame probe: **93 s**, 11.6 GB RSS, 14.3 GB peak footprint.
 - 121-frame clip: **73–81 s**, 3.5 GB RSS, 19.3 GB peak footprint, 0 swaps.
+- Generated clips are now checked for colour flicker; up to 3 seeds are tried and the
+  most stable take is kept (`colour_jump <= 18/255`).
 - Memory ceiling: full-spatial 121 frames at 704×1280 exceeded 24 GB and was killed.
   `--fast-spatial` (half-res denoise/decode) is the working path.
 - Prompt sensitivity is real. A macro close-up prompt hallucinated a hand and
@@ -71,10 +73,13 @@ Remotion concurrency 1 keep the 24 GB ceiling safe.
 
 ## What is still open
 
-1. **Loop score** — 0.67 SSIM; the final scene does not echo the opening frame.
+1. **Loop score** — 0.63–0.70 SSIM; the final scene does not echo the opening frame.
    A branded end card that crossfades to frame one would fix it.
-1.1 **Sharpness QC** — blur is only checked manually; edge-variance per scene clip
-   and an auto-re-generate path for soft scenes would make it a hard gate.
+2. **Soft AI clips** — full-spatial 121 frames exceeds 24 GB, so FastMetal runs
+   `--fast-spatial`. It is sharper than before but still softer than FLUX stills.
+   A dedicated upscaler or LTX image-to-video is the next step.
+3. **Soft-scene auto-repair** — QC flags low-detail scenes, but regeneration is still
+   a manual `--scope still:<id>` call.
 2. **Pacing** — QC passes because b-roll splits long scenes, but a 8 s narration still
    means a single caption sits for 8 s. Word budget + critic help; scene splitting
    would be better.

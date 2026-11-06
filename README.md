@@ -341,7 +341,8 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 
 ### Images
 
-- **FLUX.2 klein 4B 4-bit** via `mflux`: ~22.7 s per 704×1248 still, **3.6 GB peak MLX**.
+- **FLUX.2 klein 4B 4-bit** via `mflux`: 896×1600 stills, sharper detail, then a short
+  Lanczos + unsharp pass to 1080×1920. ~35–45 s per still, < 6 GB peak.
 - Upscaled to 1080×1920 with Lanczos.
 - Prompt template per channel: palette, lighting, lens language, motifs, no text/logos.
 - Procedural fallback (Pillow) keeps the pipeline testable without weights.
@@ -350,7 +351,8 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 
 - **FastMetal-5B** (Wan 2.2 TI2V, INT8 QAT, DMD2 3-step) via the native MLX runtime.
 - 121 frames at 24 fps, 704×1280, then loop/trim to the scene duration and upscale.
-- Measured here: **73–81 s per 5 s clip**, ~19.3 GB peak, zero swaps.
+- Measured here: **73–81 s per 5 s clip**, ~19.3 GB peak, zero swaps. Up to three
+  seeds are sampled and the most colour-stable take is kept.
 - Weights are 19.5 GB. Without them the motion stage logs a warning and uses stills.
 - Text-to-video is prompt-sensitive. Wide, empty, environmental shots are stable;
   macro/close-up prompts can hallucinate hands and produce colour strobing. Every
@@ -362,8 +364,9 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 
 - **Remotion** composition: 1080×1920, 30 fps, authored caption per scene with
   word-synced highlighting, progress bar, beat labels, grain, vignette, safe areas.
-- **ffmpeg** mix: narration + music ducked with `sidechaincompress`, SFX, loudnorm to
-  −16 LUFS / −1.5 dBTP, AAC 192k/48 kHz, faststart.
+- **ffmpeg** mix: narration + music ducked with `sidechaincompress`, a soft ambience
+  bed, minimal SFX, loudnorm to −16 LUFS / −1.5 dBTP, AAC 192k/48 kHz.
+- Remotion renders at **CRF 14**; the master is a **stream copy**, not a second encode.
 - Output sidecars: cover, SRT, caption, hashtags, manifest.
 
 ### Orchestration
@@ -401,6 +404,7 @@ studio bench [--full] [--video] [--no-images]
 studio bench-llm [--models m1,m2] [--apply]
 
 studio ideas --channel tech-ai --n 6
+studio batch --channel tech-ai --count 3 [--queue]
 studio new --channel tech-ai --idea "Why Nvidia dominates AI infrastructure" \
             [--template contrarian] [--seconds 28] [--no-start]
 studio run <project>
@@ -485,6 +489,7 @@ Do not expose the API publicly without adding authentication. The default bind i
 ### Video
 
 - 1080×1920, 30 fps, H.264 + AAC.
+- Stills generated at 896×1600, sharpened once on upscale; AI clips sharpened on upscale.
 - Captions visible 100% of runtime, 2–4 words per card, inside safe areas
   (top 220 px, bottom 320 px).
 - Authored caption per scene with word-level highlight; not arbitrary word chunks.
@@ -511,6 +516,9 @@ Do not expose the API publicly without adding authentication. The default bind i
 | Pacing | visual cut > 6.5 s |
 | Captions | any scene without words |
 | Safe area | configured safe area missing |
+| Scene detail | a non-CTA scene is < 55% of median sharpness |
+| Colour strobing | intra-shot mean-RGB jump > 35/255 |
+| Audio cuts | > 7 dB RMS jump at a scene boundary |
 
 A passing report is required before the master in the default flow; warnings are shown
 at Gate B.
@@ -669,9 +677,9 @@ roughly 7–8 min on this machine.
 
 Two real masters from this repo (media is gitignored, screenshots only):
 
-- **tech-ai / contrarian** — 47.3 s, 23 MB, 2 FastMetal hero clips, QC 95, 8.9 min.
-- **money / mechanism** — 36.6 s, 17 MB, 2 hero clips, McKinsey + RevenueCat sourced
-  claims, QC 95, 7.5 min.
+- **tech-ai / contrarian** — 47.3 s, 51.5 MB, 2 FastMetal hero clips, QC 90, 12.4 min.
+- **money / mechanism** — 36.6 s, 41.1 MB, 2 hero clips, McKinsey + RevenueCat sourced
+  claims, QC 95, 11.9 min.
 
 ![Money channel benchmark](docs/screenshots/bench-money.jpg)
 

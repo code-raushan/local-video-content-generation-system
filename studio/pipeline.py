@@ -320,7 +320,7 @@ def stage_stills(ctx: Ctx) -> None:
             raw = still_dir / f"{scene.id}_raw.jpg"
             meta = local_models.flux_image(
                 scene.image_prompt, raw,
-                width=704, height=1248,
+                width=896, height=1600,
                 seed=1000 + i * 37 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
                 steps=int(ctx.template.get("image_steps", 4)),
             )
@@ -351,7 +351,7 @@ def stage_stills(ctx: Ctx) -> None:
                 raw_alt = still_dir / f"{scene.id}_b_raw.jpg"
                 meta = local_models.flux_image(
                     alt_prompt, raw_alt,
-                    width=704, height=1248,
+                    width=896, height=1600,
                     seed=2000 + i * 53 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
                     steps=int(ctx.template.get("image_steps", 4)),
                 )
@@ -371,6 +371,7 @@ def stage_stills(ctx: Ctx) -> None:
 
 
 def stage_motion(ctx: Ctx) -> None:
+    _memory_gate(ctx, required_gb=8.0)
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
     backend = settings()["backends"].get("motion", "none")
     ai_scenes = [s for s in storyboard.scenes if s.visual_type == "ai_video"]
@@ -395,17 +396,37 @@ def stage_motion(ctx: Ctx) -> None:
                 "no logos. Stable exposure, film grain."
             )
             try:
-                meta = local_models.fastmetal_video(
-                    prompt, raw, width=704, height=1280, frames=121,
-                    fast=False, fast_spatial=True, seed=42 + index,
-                )
+                best_seed = 42 + index
+                best_jump = 999.0
+                meta = {}
+                for attempt in range(3):
+                    candidate = clip_dir / f"{scene.id}_raw_{attempt}.mp4"
+                    meta = local_models.fastmetal_video(
+                        prompt, candidate, width=704, height=1280, frames=121,
+                        fast=False, fast_spatial=True, seed=best_seed + attempt * 101,
+                    )
+                    jump = qc.clip_colour_jump(candidate)
+                    ctx.log(
+                        f"{scene.id} · take {attempt + 1}: colour jump {jump:.0f}/255, "
+                        f"sharpness {qc.clip_sharpness(candidate):.0f}",
+                    )
+                    if jump < best_jump:
+                        best_jump = jump
+                        raw.unlink(missing_ok=True)
+                        candidate.replace(raw)
+                        best_seed = 42 + index
+                    else:
+                        candidate.unlink(missing_ok=True)
+                    if jump <= 18:
+                        break
+                meta["colour_jump"] = best_jump
                 check([
                     "ffmpeg", "-y", "-loglevel", "error",
                     "-stream_loop", "-1", "-i", str(raw),
                     "-t", f"{scene.duration:.3f}",
                     "-vf",
                     f"scale={storyboard.width}:{storyboard.height}:flags=lanczos,"
-                    "unsharp=5:5:0.85:5:5:0.0,",
+                    "unsharp=5:5:1.0:5:5:0.0,cas=0.3",
                     "-c:v", "libx264", "-preset", "medium", "-crf", "16",
                     "-pix_fmt", "yuv420p", "-r", str(storyboard.fps),
                     "-an", str(out),
@@ -448,16 +469,16 @@ def stage_music(ctx: Ctx) -> None:
 
 def stage_sfx(ctx: Ctx) -> None:
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
+    style = str((ctx.channel.get("defaults") or {}).get("sfx_style") or "minimal").lower()
     events: list[dict[str, Any]] = [
-        {"kind": "ambience", "at": 0.0, "gain": 0.05, "duration": storyboard.total_duration},
-        {"kind": "impact", "at": 0.0, "gain": 0.30},
+        {"kind": "ambience", "at": 0.0, "gain": 0.045, "duration": storyboard.total_duration},
+        {"kind": "impact", "at": 0.0, "gain": 0.20},
     ]
-    for i, scene in enumerate(storyboard.scenes):
-        if i:
-            events.append({"kind": "whoosh", "at": max(0.0, scene.start - 0.30), "gain": 0.26})
-    payoff = storyboard.scenes[-2] if len(storyboard.scenes) > 1 else storyboard.scenes[0]
-    events.append({"kind": "impact", "at": payoff.start, "gain": 0.28})
-    events.append({"kind": "riser", "at": max(0.0, storyboard.total_duration - 2.0), "gain": 0.35})
+    if style == "cinematic":
+        for i, scene in enumerate(storyboard.scenes):
+            if i:
+                events.append({"kind": "whoosh", "at": max(0.0, scene.start - 0.34), "gain": 0.14})
+        events.append({"kind": "riser", "at": max(0.0, storyboard.total_duration - 2.2), "gain": 0.22})
     path = ctx.dir / "audio/sfx.wav"
     audio.build_sfx(path, events, storyboard.total_duration)
     ctx.artifact("sfx", path)

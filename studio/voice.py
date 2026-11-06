@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import subprocess
 import wave
+
+import numpy as np
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +89,20 @@ def concat_scenes(scene_wavs: list[Path], gap: float, out_wav: Path) -> list[tup
             with wave.open(str(path), "rb") as src:
                 frames = src.readframes(src.getnframes())
                 duration = src.getnframes() / src.getframerate()
+                channels = src.getnchannels()
+            data = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+            if channels > 1:
+                data = data.reshape(-1, channels)
+            fade = min(int(0.012 * params.framerate), len(data) // 2)
+            if fade > 1:
+                env = np.linspace(0, 1, fade, dtype=np.float32)
+                if channels > 1:
+                    data[:fade] *= env[:, None]
+                    data[-fade:] *= env[::-1, None]
+                else:
+                    data[:fade] *= env
+                    data[-fade:] *= env[::-1]
+            frames = np.clip(data, -32768, 32767).astype(np.int16).tobytes()
             if index:
                 out.writeframes(silence)
                 cursor += gap

@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from .util import check
+from .util import check, run
 
 SR = 48000
 
@@ -229,16 +229,22 @@ def build_mix(narration: Path, music: Path, sfx: Path, out: Path) -> Path:
 
 
 def master(video: Path, out: Path, *, width: int = 1080, height: int = 1920,
-           fps: int = 30, crf: int = 18) -> Path:
+           fps: int = 30, crf: int = 14) -> Path:
+    """Remux the Remotion render. Re-encoding here is the biggest quality loss."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    check([
-        "ffmpeg", "-y", "-loglevel", "error",
-        "-i", str(video),
-        "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
-        "-pix_fmt", "yuv420p", "-r", str(fps),
-        "-s", f"{width}x{height}",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-        "-movflags", "+faststart",
-        str(out),
-    ], timeout=1200)
+    result = run([
+        "ffmpeg", "-y", "-loglevel", "error", "-i", str(video),
+        "-c", "copy", "-movflags", "+faststart", str(out),
+    ], timeout=600)
+    if result.returncode != 0 or not out.exists():
+        check([
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-i", str(video),
+            "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
+            "-pix_fmt", "yuv420p", "-r", str(fps),
+            "-s", f"{width}x{height}",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+            "-movflags", "+faststart",
+            str(out),
+        ], timeout=1200)
     return out

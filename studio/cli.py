@@ -221,6 +221,28 @@ def cmd_channel_new(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_batch(args: argparse.Namespace) -> int:
+    from . import ideas
+
+    db.init_db()
+    db.sync_channels()
+    proposals = ideas.generate(args.channel, args.count)
+    made = []
+    for item in proposals[: args.count]:
+        project = pipeline.create_project(
+            args.channel, item["title"], args.template,
+            {"target_seconds": args.seconds} if args.seconds else {},
+        )
+        if args.queue:
+            db.execute("UPDATE projects SET status='queued', updated_at=? WHERE id=?",
+                       (db.now(), project["id"]))
+        made.append(project)
+        print(f"{GREEN}✓{RESET} {project['id']}  {DIM}{project['template']}{RESET}  {item['title']}")
+    print(f"\n{len(made)} projects created"
+          + (" — queued for `studio serve` / `studio daemon`" if args.queue else ""))
+    return 0
+
+
 def cmd_new(args: argparse.Namespace) -> int:
     db.init_db()
     db.sync_channels()
@@ -386,6 +408,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--top", type=int, default=3)
     p.add_argument("--apply", action="store_true", help="save the winner to settings")
     p.set_defaults(func=cmd_bench_llm)
+
+    p = sub.add_parser("batch", help="generate ideas and create projects")
+    p.add_argument("--channel", required=True)
+    p.add_argument("--count", type=int, default=3)
+    p.add_argument("--template")
+    p.add_argument("--seconds", type=float)
+    p.add_argument("--queue", action="store_true", help="mark them queued for the daemon")
+    p.set_defaults(func=cmd_batch)
 
     p = sub.add_parser("ideas", help="generate channel-aware ideas")
     p.add_argument("--channel", required=True)

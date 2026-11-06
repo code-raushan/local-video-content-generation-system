@@ -4,7 +4,7 @@ Config.setVideoImageFormat("jpeg");
 Config.setJpegQuality(95);
 Config.setOverwriteOutput(true);
 Config.setCodec("h264");
-Config.setCrf(18);
+Config.setCrf(14);
 Config.setPixelFormat("yuv420p");
 Config.setConcurrency(2);
 Config.setChromiumOpenGlRenderer("angle");

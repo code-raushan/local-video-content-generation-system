@@ -55,7 +55,8 @@ QC 90/100, 17 MB master.
 - [x] Critic agent: scores hooks, rewrites under 4/5, flags fabrication risk
 - [x] 5 format templates with rhythm/layer definitions
 - [x] Channel onboarding (`studio channel new`)
-- [ ] Visual bible + recurring character consistency for stills
+- [x] Visual bible via per-channel `visual_style`, `visual_motifs`, `video_motifs`
+- [ ] Recurring character consistency (needs image-to-video/reference conditioning)
 - [ ] Rubric-driven A/B variant rendering
 - [ ] Analytics ingest + per-channel lessons loop
 
@@ -67,8 +68,10 @@ QC 90/100, 17 MB master.
 - [x] rclone export of master + sidecars
 - [x] Durable resume + failure notifications
 - [ ] Verify Telegram and rclone with real credentials
-- [ ] Nightly scheduler with cross-channel fairness
-- [ ] Analytics pull from IG/YouTube
+- [x] `studio batch` + `scripts/nightly.sh` queue generation
+- [x] Resume queued projects on API/daemon restart
+- [ ] Cross-channel fairness weighting
+- [ ] Analytics pull from IG/YouTube (`gdrive` export intentionally deferred)
 
 ## P5 — Real model backends — `[~]`
 
@@ -77,9 +80,9 @@ QC 90/100, 17 MB master.
 - [x] FLUX.2 klein 4B 4-bit keyframes
 - [x] Subprocess isolation, file-backed logs, memory gate
 - [x] FastMetal-5B video backend — weights verified, 2 hero clips rendered
-- [ ] LTX-2.3 image-to-video backend
+- [ ] LTX-2.3 image-to-video backend (next quality upgrade)
 - [ ] ACE-Step music backend
-- [ ] OOM downgrade ladder verified under load
+- [~] memory gates + Remotion concurrency 1; full-spatial still hits 24 GB
 
 **Verified:** 19.5 GB downloaded and sha256-checked. 121-frame clips take 73–81 s at
 ~19.3 GB peak, zero swaps. Full-spatial 121-frame runs exceed 24 GB; `--fast-spatial`
@@ -87,10 +90,24 @@ is the working path.
 
 ---
 
+## P6 — Quality hardening — `[x]`
+
+- [x] 896×1600 FLUX stills + Lanczos/unsharp upscale
+- [x] AI clips sharpened on upscale (`unsharp + cas`)
+- [x] Remotion CRF 14; master is a stream copy, no second encode
+- [x] Minimal SFX profile: ambience bed + soft hook impact, no whoosh per cut
+- [x] Narration clip fades + longer inter-scene gaps
+- [x] Automatic 3-seed colour-stability retry for generated clips
+- [x] QC: sharpness, intra-shot colour flicker, audio boundary jumps
+- [x] Per-channel `video_motifs` (money no longer uses data-center hero shots)
+
+**Result:** both benchmark reels pass; money 95/100, tech-ai 90/100; colour jumps
+7–9/255, audio jumps ≤ 4.8 dB, masters 41–52 MB.
+
 ## Next actions
 
-1. Add a per-frame hue-variance QC check to catch colour strobing automatically.
-2. Add an end card that crossfades to the first frame (loop SSIM > 0.85).
-3. Verify Telegram + rclone with real credentials; add a nightly scheduler.
-4. Add the visual bible (cast, palette, lens language) to the image prompts.
-5. Wire analytics and a hook/template bandit.
+1. Add an end card that crossfades to the first frame (loop SSIM > 0.85).
+2. Auto-regenerate soft scenes (QC flags them; the fix is manual `still:<id>`).
+3. LTX-2.3 image-to-video for composition-consistent hero shots.
+4. Verify Telegram; wire analytics and a hook/template bandit.
+5. Cross-channel fairness in the nightly batch.

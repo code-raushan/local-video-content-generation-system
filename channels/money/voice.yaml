@@ -6,5 +6,5 @@ fallback_backend: say
 voice: Daniel
 fallback: Samantha
 rate: 168
-gap: 0.2
+gap: 0.28
 sample_rate: 48000

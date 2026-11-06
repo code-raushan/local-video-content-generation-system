@@ -173,7 +173,7 @@ def fastmetal_video(prompt: str, out: Path, *, width: int = 704, height: int = 1
     if fast:
         cmd.append("--fast")
     if fast_spatial:
-        cmd.append("--fast-spatial")
+        cmd.extend(["--fast-spatial", "--fast-spatial-sharpen", "1.2"])
     started = time.time()
     result = _run(cmd, timeout=5400)
     if result.returncode != 0 or not out.exists():

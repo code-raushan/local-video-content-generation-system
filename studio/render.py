@@ -105,6 +105,7 @@ def render(project_id: str, props_path: Path, out: Path) -> Path:
         str(binary), "render", "src/index.ts", "Reel", str(out),
         f"--props={props_path}",
         f"--concurrency={concurrency}",
+        "--crf=14",
     ], timeout=3600, cwd=RENDERER)
     return out
 

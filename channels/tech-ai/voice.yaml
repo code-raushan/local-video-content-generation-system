@@ -5,7 +5,7 @@ fallback_backend: say
 voice: Daniel
 fallback: Samantha
 rate: 172
-gap: 0.18
+gap: 0.26
 sample_rate: 48000
 notes: >
   Locked per channel. Kokoro 82M 8-bit runs locally through mlx-audio; macOS `say`

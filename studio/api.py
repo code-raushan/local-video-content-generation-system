@@ -38,6 +38,9 @@ def _startup() -> None:
     db.init_db()
     db.sync_channels()
     pipeline.RUNNER.start()
+    # Resume anything that was queued before a restart.
+    for row in db.query("SELECT id FROM projects WHERE status='queued' ORDER BY created_at"):
+        pipeline.RUNNER.enqueue(row["id"])
 
 
 class NewProject(BaseModel):
