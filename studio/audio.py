@@ -131,7 +131,7 @@ def _write_wav(path: Path, stereo: np.ndarray, sr: int = SR) -> None:
         out.writeframes(pcm.tobytes())
 
 
-def _whoosh(duration: float = 0.7) -> np.ndarray:
+def _whoosh(duration: float = 0.45) -> np.ndarray:
     n = int(duration * SR)
     rng = np.random.default_rng(11)
     noise = rng.normal(0, 1, n).astype(np.float32)
@@ -141,16 +141,24 @@ def _whoosh(duration: float = 0.7) -> np.ndarray:
     for i in range(n):
         acc += sweep[i] * (noise[i] - acc)
         out[i] = acc
-    out *= np.sin(np.linspace(0, math.pi, n)) ** 2
+    fade = max(1, int(0.06 * SR))
+    env = np.ones(n, dtype=np.float32)
+    env[:fade] *= np.linspace(0, 1, fade, dtype=np.float32)
+    env[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    out *= env
     return out / (np.max(np.abs(out)) + 1e-6)
 
 
-def _impact(duration: float = 1.1) -> np.ndarray:
+def _impact(duration: float = 0.85) -> np.ndarray:
     n = int(duration * SR)
     t = np.arange(n) / SR
-    low = np.sin(2 * np.pi * 52 * t) * np.exp(-t * 5.5)
-    click = np.random.default_rng(5).normal(0, 1, n) * np.exp(-t * 40)
-    out = (low * 0.9 + click * 0.25).astype(np.float32)
+    low = np.sin(2 * np.pi * 52 * t) * np.exp(-t * 6.5)
+    click = np.random.default_rng(5).normal(0, 1, n) * np.exp(-t * 60)
+    out = (low * 0.9 + click * 0.22).astype(np.float32)
+    release = max(1, int(0.35 * SR))
+    env = np.ones(n, dtype=np.float32)
+    env[-release:] *= np.linspace(1, 0, release, dtype=np.float32) ** 1.5
+    out *= env
     return out / (np.max(np.abs(out)) + 1e-6)
 
 
@@ -165,13 +173,26 @@ def _riser(duration: float = 2.0) -> np.ndarray:
     return out / (np.max(np.abs(out)) + 1e-6)
 
 
+def _ambience(duration: float = 8.0) -> np.ndarray:
+    """Soft, low-frequency room-tone bed so hard cuts in picture have a soft soundbed."""
+    n = int(duration * SR)
+    rng = np.random.default_rng(23)
+    noise = rng.normal(0, 1, n).astype(np.float32)
+    low = np.convolve(noise, np.ones(260, dtype=np.float32) / 260, mode="same").astype(np.float32)
+    slow = np.sin(2 * np.pi * np.arange(n) / SR / 11.0).astype(np.float32) * 0.15
+    return low + slow + 0.05
+
+
 def build_sfx(path: Path, events: list[dict[str, Any]], duration: float) -> Path:
     n = int(duration * SR) + SR
     track = np.zeros(n, dtype=np.float32)
     for event in events:
         kind = event.get("kind", "whoosh")
         start = int(float(event.get("at", 0)) * SR)
-        clip = {"whoosh": _whoosh, "impact": _impact, "riser": _riser}.get(kind, _whoosh)()
+        if kind == "ambience":
+            clip = _ambience(min(float(event.get("duration", duration)), duration + 1.0))
+        else:
+            clip = {"whoosh": _whoosh, "impact": _impact, "riser": _riser}.get(kind, _whoosh)()
         gain = float(event.get("gain", 0.5))
         end = min(n, start + clip.size)
         if start >= n:

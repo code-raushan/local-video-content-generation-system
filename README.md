@@ -407,7 +407,7 @@ studio run <project>
 studio status [<project>]
 studio approve <project> --gate a|b [--feedback "..."]
 studio reject  <project> --gate a|b --feedback "..."
-studio revise  <project> --scope script|storyboard|scene:<id>|voice|music|edit|master
+studio revise  <project> --scope script|storyboard|scene:<id>|still:<id>|voice|music|edit|master
 
 studio serve [--host 0.0.0.0] [--port 8787] [--reload]
 studio daemon
@@ -657,18 +657,25 @@ Measured on an M4 Pro / 24 GB:
 | script (LLM + critic) | 26 s |
 | voice (Kokoro, 7 scenes) | 26 s |
 | align (Whisper) | 6 s |
-| stills (12 × FLUX) | 279 s |
-| motion (2 × FastMetal, 121 frames) | 132 s |
-| edit (Remotion) | 45 s |
-| master | 7 s |
-| **total** | **~8.9 min for 47 s** |
+| from stills (12 × FLUX) | 279 s |
+| from motion (2 × FastMetal, 121 frames) | 132 s |
+| from edit (Remotion) | 45 s |
+| from master | 7 s |
+| **47 s tech-ai reel total** | **~8.9 min** |
+| **36.6 s money reel total** | **~7.5 min** |
 
 Without hero clips the same reel is ~6.5 min. A 30 s reel with two hero clips is
 roughly 7–8 min on this machine.
 
-A real 47.3 s, 17 MB master is included as screenshots only (media is gitignored).
-See [`docs/STATUS.md`](docs/STATUS.md) for the current model download state, open work
-and the exact blockers.
+Two real masters from this repo (media is gitignored, screenshots only):
+
+- **tech-ai / contrarian** — 47.3 s, 23 MB, 2 FastMetal hero clips, QC 95, 8.9 min.
+- **money / mechanism** — 36.6 s, 17 MB, 2 hero clips, McKinsey + RevenueCat sourced
+  claims, QC 95, 7.5 min.
+
+![Money channel benchmark](docs/screenshots/bench-money.jpg)
+
+See [`docs/STATUS.md`](docs/STATUS.md) for model state, open work and exact blockers.
 
 ---
 

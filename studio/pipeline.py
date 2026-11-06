@@ -289,6 +289,8 @@ def stage_stills(ctx: Ctx) -> None:
     still_dir.mkdir(parents=True, exist_ok=True)
     thumb_dir.mkdir(parents=True, exist_ok=True)
     backend = settings()["backends"].get("stills", "procedural")
+    regen = ctx.options.get("regen_scenes") or []
+    seed_bump = 7919 if regen else 0
     if backend in HEAVY:
         _memory_gate(ctx)
     for i, scene in enumerate(storyboard.scenes):
@@ -299,7 +301,17 @@ def stage_stills(ctx: Ctx) -> None:
             "SELECT path FROM artifacts WHERE project_id=? AND stage='stills' AND scene_id=?",
             (ctx.project["id"], scene.id),
         )
-        if existing and (ROOT / existing["path"]).exists() and not ctx.options.get("regen_stills"):
+        forced = scene.id in regen
+        if forced:
+            scene.image = None
+            scene.image_b = None
+            scene.thumb = None
+        if (
+            not forced
+            and existing
+            and (ROOT / existing["path"]).exists()
+            and not ctx.options.get("regen_stills")
+        ):
             scene.image = existing["path"]
             scene.thumb = rel(thumb) if thumb.exists() else None
             continue
@@ -309,7 +321,7 @@ def stage_stills(ctx: Ctx) -> None:
             meta = local_models.flux_image(
                 scene.image_prompt, raw,
                 width=704, height=1248,
-                seed=1000 + i * 37 + sum(ord(c) for c in storyboard.title[:20]),
+                seed=1000 + i * 37 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
                 steps=int(ctx.template.get("image_steps", 4)),
             )
             _upscale(raw, path, storyboard.width, storyboard.height)
@@ -340,7 +352,7 @@ def stage_stills(ctx: Ctx) -> None:
                 meta = local_models.flux_image(
                     alt_prompt, raw_alt,
                     width=704, height=1248,
-                    seed=2000 + i * 53 + sum(ord(c) for c in storyboard.title[:20]),
+                    seed=2000 + i * 53 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
                     steps=int(ctx.template.get("image_steps", 4)),
                 )
                 _upscale(raw_alt, alt, storyboard.width, storyboard.height)
@@ -391,7 +403,9 @@ def stage_motion(ctx: Ctx) -> None:
                     "ffmpeg", "-y", "-loglevel", "error",
                     "-stream_loop", "-1", "-i", str(raw),
                     "-t", f"{scene.duration:.3f}",
-                    "-vf", f"scale={storyboard.width}:{storyboard.height}:flags=lanczos",
+                    "-vf",
+                    f"scale={storyboard.width}:{storyboard.height}:flags=lanczos,"
+                    "unsharp=5:5:0.85:5:5:0.0,",
                     "-c:v", "libx264", "-preset", "medium", "-crf", "16",
                     "-pix_fmt", "yuv420p", "-r", str(storyboard.fps),
                     "-an", str(out),
@@ -434,12 +448,15 @@ def stage_music(ctx: Ctx) -> None:
 
 def stage_sfx(ctx: Ctx) -> None:
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
-    events: list[dict[str, Any]] = [{"kind": "impact", "at": 0.0, "gain": 0.45}]
+    events: list[dict[str, Any]] = [
+        {"kind": "ambience", "at": 0.0, "gain": 0.05, "duration": storyboard.total_duration},
+        {"kind": "impact", "at": 0.0, "gain": 0.30},
+    ]
     for i, scene in enumerate(storyboard.scenes):
         if i:
-            events.append({"kind": "whoosh", "at": max(0.0, scene.start - 0.12), "gain": 0.4})
+            events.append({"kind": "whoosh", "at": max(0.0, scene.start - 0.30), "gain": 0.26})
     payoff = storyboard.scenes[-2] if len(storyboard.scenes) > 1 else storyboard.scenes[0]
-    events.append({"kind": "impact", "at": payoff.start, "gain": 0.3})
+    events.append({"kind": "impact", "at": payoff.start, "gain": 0.28})
     events.append({"kind": "riser", "at": max(0.0, storyboard.total_duration - 2.0), "gain": 0.35})
     path = ctx.dir / "audio/sfx.wav"
     audio.build_sfx(path, events, storyboard.total_duration)
@@ -448,6 +465,7 @@ def stage_sfx(ctx: Ctx) -> None:
 
 
 def stage_assemble(ctx: Ctx) -> None:
+    _memory_gate(ctx, required_gb=5.0)
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
     ctx.report(0.05, "Mixing audio")
     mix = audio.build_mix(
@@ -482,6 +500,7 @@ def stage_qc(ctx: Ctx) -> None:
 
 
 def stage_master(ctx: Ctx) -> None:
+    _memory_gate(ctx, required_gb=5.0)
     ctx.report(0.1, "Encoding master")
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
     out = ctx.dir / "renders/final.mp4"
@@ -543,10 +562,11 @@ def stage_master(ctx: Ctx) -> None:
 
 
 def _upscale(source: Path, dest: Path, width: int, height: int) -> None:
-    from PIL import Image
+    from PIL import Image, ImageFilter
 
     with Image.open(source) as img:
         img = img.convert("RGB").resize((width, height), Image.LANCZOS)
+        img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=55, threshold=3))
         img.save(dest, "JPEG", quality=93, subsampling=0, optimize=True)
 
 
@@ -828,19 +848,21 @@ def approve(project_id: str, gate: str, decision: str, feedback: str = "") -> di
 
 def revise(project_id: str, scope: str, feedback: str = "") -> dict[str, Any]:
     """Reset a scope and everything downstream, then resume."""
-    scene_id = scope.split(":", 1)[1] if scope.startswith("scene:") else None
-    if feedback:
-        project = db.one("SELECT options_json FROM projects WHERE id=?", (project_id,))
+    scene_part = scope.split(":", 1)[1] if ":" in scope else None
+    scene_id = scene_part if scope.startswith("scene:") or scope.startswith("still:") else None
+    project = db.one("SELECT * FROM projects WHERE id=?", (project_id,))
+    if feedback or scene_id:
         options = db.loads(project["options_json"] if project else "{}", {})
-        options["feedback"] = feedback
+        if feedback:
+            options["feedback"] = feedback
+        if scene_id and scope.startswith("still:"):
+            regen = options.get("regen_scenes") or []
+            if scene_id not in regen:
+                regen.append(scene_id)
+            options["regen_scenes"] = regen
         db.execute("UPDATE projects SET options_json=? WHERE id=?",
                    (db.dumps(options), project_id))
-        db.execute(
-            "INSERT INTO feedback(channel, project_id, scope, instruction, created_at) "
-            "VALUES((SELECT channel FROM projects WHERE id=?),?,?,?,?)",
-            (project_id, project_id, scope, feedback, db.now()),
-        )
-
+        project = db.one("SELECT * FROM projects WHERE id=?", (project_id,))
     if scene_id:
         db.execute(
             "DELETE FROM artifacts WHERE project_id=? AND scene_id=?", (project_id, scene_id)

@@ -17,11 +17,15 @@ Last updated: 2026-11-06
 | Master | ffmpeg | H.264/AAC, −15.3 LUFS, −1.2 dBTP, 23 MB |
 | QC | local checks | **95/100** on the hero-clip cut |
 
-**End-to-end result:** a 47.3 s reel with 7 scenes, 12 FLUX keyframes, **2 real
-FastMetal hero clips**, Kokoro narration, Whisper timing, authored kinetic captions,
-score/SFX, captions file and cover.
+**End-to-end results**
 
-Project: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`
+| Reel | Channel / template | Length | Stage total | QC | Output |
+|---|---|---|---|---|---|
+| "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **8.9 min** | 95 | 23 MB master, 2 FastMetal hero clips |
+| "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **7.5 min** | 95 | 17 MB master, 2 hero clips, sourced McKinsey/RevenueCat claims |
+
+Projects: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`,
+`projects/20261106-why-on-prem-software-quietly-loses-to-su-9041/`
 
 ## Stage timings (hero-clip run)
 
@@ -39,7 +43,8 @@ qc           2 s
 master       7 s
 ```
 
-~8.9 min of compute for a 47 s reel. Stills-only is ~6.5 min.
+~7.5–8.9 min of compute per reel. Stills-only is ~6–7 min. Memory gate plus
+Remotion concurrency 1 keep the 24 GB ceiling safe.
 
 ## FastMetal details
 
@@ -68,6 +73,8 @@ master       7 s
 
 1. **Loop score** — 0.67 SSIM; the final scene does not echo the opening frame.
    A branded end card that crossfades to frame one would fix it.
+1.1 **Sharpness QC** — blur is only checked manually; edge-variance per scene clip
+   and an auto-re-generate path for soft scenes would make it a hard gate.
 2. **Pacing** — QC passes because b-roll splits long scenes, but a 8 s narration still
    means a single caption sits for 8 s. Word budget + critic help; scene splitting
    would be better.
