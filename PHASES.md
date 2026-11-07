@@ -34,6 +34,7 @@ FLUX 22.7 s/still, Remotion 39 s for a 47 s reel.
 - [x] QC (format, codec, black frames, loudness, peak, loop, pacing, captions)
 - [x] Pytest coverage for channels, writer, timing, jobs, API, traversal
 - [x] One reel rendered end-to-end with real local media models
+- [x] One hero clip per reel by default; stills carry the rest
 
 **Result:** 47.3 s reel, 7 scenes, 12 FLUX keyframes, Kokoro voice, Whisper timing,
 QC 90/100, 17 MB master.
@@ -53,6 +54,7 @@ QC 90/100, 17 MB master.
 - [x] Channel-aware idea generator (`studio ideas`, UI button)
 - [x] Research agent with citations + claim discipline
 - [x] Critic agent: scores hooks, rewrites under 4/5, flags fabrication risk
+- [x] AI cut review (GLM/Kimi video input) with timestamped notes at Gate B
 - [x] 5 format templates with rhythm/layer definitions
 - [x] Channel onboarding (`studio channel new`)
 - [x] Visual bible via per-channel `visual_style`, `visual_motifs`, `video_motifs`
@@ -100,6 +102,8 @@ is the working path.
 - [x] Automatic 3-seed colour-stability retry for generated clips
 - [x] QC: sharpness, intra-shot colour flicker, audio boundary jumps
 - [x] Per-channel `video_motifs` (money no longer uses data-center hero shots)
+- [x] 85% still sharpening + one hero clip to remove the softest shot
+- [x] Loop end card crossfades back to the opening frame
 
 **Result:** both benchmark reels pass; money 95/100, tech-ai 90/100; colour jumps
 7–9/255, audio jumps ≤ 4.8 dB, masters 41–52 MB.

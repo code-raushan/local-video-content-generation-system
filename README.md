@@ -229,6 +229,10 @@ STUDIO_TELEGRAM_TOKEN=
 STUDIO_TELEGRAM_CHAT=
 STUDIO_PUBLIC_URL=
 STUDIO_RCLONE_REMOTE=gdrive:Reels
+
+# Optional AI cut review (video input)
+STUDIO_REVIEW_MODEL=glm-5.3-flash
+# STUDIO_REVIEW_DISABLED=1
 ```
 
 `.env` is gitignored. Never commit it. The LLM adapter sends
@@ -284,7 +288,8 @@ research → script → voice → align → storyboard → stills
 | `music` / `sfx` | score + whooshes/impacts/riser | numpy synth |
 | `assemble` | mix audio, stage assets, render | Remotion |
 | `qc` | automated checks + score | ffprobe/ffmpeg |
-| `gate_b` | human review of cut | studio UI |
+| `review` | AI editor watches the cut, writes timestamped notes | GLM-5.3 Flash / Kimi (optional) |
+| `gate_b` | human review of cut + AI notes | studio UI |
 | `master` | final encode + sidecars | ffmpeg |
 
 **Timing is narration-derived.** The writer estimates words, then TTS produces real
@@ -350,6 +355,8 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 ### Video
 
 - **FastMetal-5B** (Wan 2.2 TI2V, INT8 QAT, DMD2 3-step) via the native MLX runtime.
+- **One hero clip per reel by default** (`defaults.hero_shots`); everything else is
+  sharp stills + camera motion. Two clips are possible but soften the reel.
 - 121 frames at 24 fps, 704×1280, then loop/trim to the scene duration and upscale.
 - Measured here: **73–81 s per 5 s clip**, ~19.3 GB peak, zero swaps. Up to three
   seeds are sampled and the most colour-stable take is kept.
@@ -387,7 +394,8 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 - **New reel** — channel, idea, template, target length, “Suggest ideas”.
 - **Project** — stage rail, live event log, progress, current-stage message.
 - **Gate A** — hook variants with scores, script, storyboard, keyframes, research claims.
-- **Gate B** — video player, QC checks, scene list with per-scene regeneration.
+- **Gate B** — video player, QC checks, an **AI review** tab with timestamped
+  editor notes, scene list with per-scene regeneration.
 - **Delivery** — master video, download, caption/hashtags, files, review history.
 - **Mobile** — responsive layout with a bottom nav.
 
@@ -677,9 +685,9 @@ roughly 7–8 min on this machine.
 
 Two real masters from this repo (media is gitignored, screenshots only):
 
-- **tech-ai / contrarian** — 47.3 s, 51.5 MB, 2 FastMetal hero clips, QC 90, 12.4 min.
-- **money / mechanism** — 36.6 s, 41.1 MB, 2 hero clips, McKinsey + RevenueCat sourced
-  claims, QC 95, 11.9 min.
+- **tech-ai / contrarian** — 47.3 s, 47 MB, 1 FastMetal hero clip, QC 95, 12 min.
+- **money / mechanism** — 36.6 s, 35 MB, 1 hero clip, McKinsey + RevenueCat sourced
+  claims, QC 95, 11 min.
 
 ![Money channel benchmark](docs/screenshots/bench-money.jpg)
 

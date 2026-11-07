@@ -20,6 +20,7 @@ defaults:
   template_pool: [mechanism, contrarian, teardown, story_arc]
   target_seconds: 32
   sfx_style: minimal
+  hero_shots: 1
   cta: Follow for the parts the statements skip.
   music:
     bpm: 88

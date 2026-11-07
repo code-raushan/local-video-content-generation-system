@@ -135,6 +135,7 @@ export type ProjectDetail = Project & {
   script: Script | null;
   storyboard: Storyboard | null;
   qc: QCReport | null;
+  review?: { model?: string; verdict?: string; summary?: string; issues?: {at?: string; severity?: string; issue?: string; fix?: string}[]; top_fixes?: string[]; error?: string } | null;
   chapters: { stage: string; label: string; order: number }[];
 };
 
@@ -269,6 +270,7 @@ export const STAGE_LABELS: Record<string, string> = {
   sfx: "Sound design",
   assemble: "Edit",
   qc: "Quality check",
+  review: "AI review",
   gate_b: "Review B",
   master: "Master",
 };

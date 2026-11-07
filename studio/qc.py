@@ -93,10 +93,11 @@ def _colour_flicker(video: Path, scenes: list[dict[str, Any]]) -> float:
             # A b-roll cut inside the scene is intentional; measure each shot separately.
             cut = start + duration * 0.52 if scene.get("image_b") else None
             # Ignore the fade in/out and the b-roll transition; they are intentional.
+            tail = 1.55 if scene is scenes[-1] else 0.35  # loop-card crossfade is intentional
             if cut:
-                spans = [(start + 0.45, cut - 0.30), (cut + 0.30, start + duration - 0.35)]
+                spans = [(start + 0.45, cut - 0.30), (cut + 0.30, start + duration - tail)]
             else:
-                spans = [(start + 0.45, start + duration - 0.35)]
+                spans = [(start + 0.45, start + duration - tail)]
             for span_index, (span_start, span_end) in enumerate(spans):
                 span_duration = span_end - span_start
                 if span_duration < 0.9:

@@ -13,7 +13,8 @@ Last updated: 2026-11-06
 | Timing | Whisper large-v3-turbo (MLX) | word timestamps, **6 s** |
 | Keyframes | FLUX.2 klein 4B 4-bit | **22.7 s** per 704×1248 still, 3.6 GB peak MLX |
 | Video | FastMetal-5B (Wan 2.2 TI2V) | **73–81 s** per 121-frame 5 s clip, ~19.3 GB peak, 0 swaps |
-| Edit | Remotion + ffmpeg | 47 s reel rendered in **45 s** |
+| Edit | Remotion + ffmpeg | 47 s reel rendered at CRF 14, master is a stream copy |
+| AI review | GLM-5.3 Flash | timestamped cut notes + 3 fixes at Gate B |
 | Master | ffmpeg | H.264/AAC, −15.3 LUFS, −1.2 dBTP, 23 MB |
 | QC | local checks | **95/100** on the hero-clip cut |
 
@@ -21,8 +22,8 @@ Last updated: 2026-11-06
 
 | Reel | Channel / template | Length | Stage total | QC | Output |
 |---|---|---|---|---|---|
-| "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **12.4 min** | 90 | 51.5 MB master, 2 hero clips |
-| "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **11.9 min** | 95 | 41.1 MB master, 2 hero clips, sourced McKinsey/RevenueCat claims |
+| "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **12 min** | 95 | 47 MB master, 1 hero clip |
+| "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **11 min** | 95 | 35 MB master, 1 hero clip, sourced McKinsey/RevenueCat claims |
 
 Projects: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`,
 `projects/20261106-why-on-prem-software-quietly-loses-to-su-9041/`

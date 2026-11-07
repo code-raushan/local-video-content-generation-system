@@ -69,6 +69,7 @@ export const Reel: React.FC<ReelProps> = (props) => {
               safeArea={props.safeArea}
               handle={props.handle}
               hook={props.hook}
+              loopImage={props.scenes[0]?.image ?? null}
               isFirst={scene.index === 0}
               isLast={scene.index === props.scenes.length - 1}
             />

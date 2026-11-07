@@ -108,6 +108,7 @@ function jobLabel(job: Job) {
     sfx: "Sound",
     assemble: "Edit",
     qc: "QC",
+    review: "AI review",
     gate_b: "Review B",
     master: "Master",
   };

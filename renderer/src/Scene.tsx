@@ -58,9 +58,10 @@ export const SceneView: React.FC<{
   safeArea: { top: number; bottom: number };
   handle: string;
   hook: string;
+  loopImage?: string | null;
   isFirst: boolean;
   isLast: boolean;
-}> = ({ scene, total, palette, safeArea, handle, hook, isFirst }) => {
+}> = ({ scene, total, palette, safeArea, handle, hook, loopImage, isFirst, isLast }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const cutFrame = scene.imageB ? Math.round(durationInFrames * 0.52) : durationInFrames;
@@ -103,6 +104,12 @@ export const SceneView: React.FC<{
       easing: Easing.bezier(0.16, 1, 0.3, 1),
     });
   }
+
+  const loopStart = Math.max(0, durationInFrames - Math.round(fps * 1.15));
+  const loopOpacity = isLast && loopImage
+    ? interpolate(frame, [loopStart, loopStart + Math.round(fps * 0.35), durationInFrames - 1],
+        [0, 0.94, 0.94], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+    : 0;
 
   const hookOpacity = interpolate(
     frame,
@@ -281,6 +288,58 @@ export const SceneView: React.FC<{
         beat={scene.beat}
         sceneStart={scene.start}
       />
+
+      {/* Loop card: crossfade back to the opening frame so the Reel can restart cleanly. */}
+      {loopOpacity > 0 && loopImage ? (
+        <AbsoluteFill style={{ opacity: loopOpacity }}>
+          <Img
+            src={staticFile(loopImage)}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+          <AbsoluteFill
+            style={{
+              background: `linear-gradient(180deg, ${hexToRgba(palette.bg, 0.35)} 0%, ${hexToRgba(
+                palette.bg,
+                0.82,
+              )} 100%)`,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 64,
+              right: 64,
+              bottom: safeArea.bottom + 90,
+              display: "flex",
+              flexDirection: "column",
+              gap: 18,
+            }}
+          >
+            <div style={{ width: 64, height: 6, backgroundColor: palette.accent }} />
+            <div
+              style={{
+                fontSize: 64,
+                fontWeight: 900,
+                letterSpacing: -2,
+                textTransform: "uppercase",
+                color: palette.text,
+              }}
+            >
+              Follow for more
+            </div>
+            <div
+              style={{
+                fontFamily: '"SF Mono", "JetBrains Mono", monospace',
+                fontSize: 24,
+                letterSpacing: 2,
+                color: palette.muted,
+              }}
+            >
+              {handle}
+            </div>
+          </div>
+        </AbsoluteFill>
+      ) : null}
     </AbsoluteFill>
   );
 };

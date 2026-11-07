@@ -20,6 +20,7 @@ defaults:
   template_pool: [contrarian, mechanism, teardown, story_arc, news_reaction]
   target_seconds: 28
   sfx_style: minimal
+  hero_shots: 1
   cta: Follow for the parts the headlines skip.
   music:
     bpm: 96

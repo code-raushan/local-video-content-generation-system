@@ -20,7 +20,17 @@ import {
   useDetail,
 } from "./components";
 
-type Tab = "activity" | "storyboard" | "script" | "keyframes" | "brief" | "cut" | "quality" | "scenes" | "delivery";
+type Tab =
+  | "activity"
+  | "storyboard"
+  | "script"
+  | "keyframes"
+  | "brief"
+  | "cut"
+  | "quality"
+  | "review"
+  | "scenes"
+  | "delivery";
 
 function defaultTab(status: string): Tab {
   if (status === "awaiting_gate_a") return "storyboard";
@@ -137,6 +147,7 @@ export function ProjectView({
     { id: "brief", label: "Research" },
     { id: "cut", label: "Cut" },
     { id: "quality", label: "Quality" },
+    { id: "review", label: "AI review" },
     { id: "scenes", label: "Scenes" },
     { id: "delivery", label: "Delivery" },
   ];
@@ -202,6 +213,7 @@ export function ProjectView({
               .filter((item) => {
                 if (item.id === "cut" || item.id === "quality") return Boolean(preview) || detail.status === "awaiting_gate_b" || detail.status === "done";
                 if (item.id === "delivery") return detail.status === "done" || Boolean(final);
+                if (item.id === "review") return Boolean(detail.review);
                 return true;
               })
               .map((item) => (
@@ -454,6 +466,71 @@ export function ProjectView({
                   </>
                 ) : null}
               </div>
+            </div>
+          )}
+
+          {tab === "review" && (
+            <div className="card card-pad">
+              {detail.review?.error ? (
+                <div className="error-box">
+                  AI review unavailable: {detail.review.error}
+                </div>
+              ) : detail.review ? (
+                <>
+                  <div className="row" style={{ marginBottom: 14 }}>
+                    <div>
+                      <div className="card-title">Editor review</div>
+                      <div className="card-sub">
+                        {detail.review.model} watched the cut at 540×960.
+                      </div>
+                    </div>
+                    <div className="spacer" />
+                    <span className={`pill ${detail.review.verdict === "ship" ? "good" : "review"}`}>
+                      <span className="dot" />
+                      {detail.review.verdict ?? "review"}
+                    </span>
+                  </div>
+                  {detail.review.summary ? (
+                    <p style={{ lineHeight: 1.6, color: "var(--muted)" }}>{detail.review.summary}</p>
+                  ) : null}
+                  <div className="section-head"><h2>Timestamped issues</h2></div>
+                  <div className="stack" style={{ gap: 10 }}>
+                    {(detail.review.issues ?? []).map((issue, index) => (
+                      <div className="card card-pad" key={index} style={{ background: "var(--panel-2)" }}>
+                        <div className="row">
+                          <span className={`pill ${issue.severity === "high" ? "bad" : issue.severity === "medium" ? "review" : "neutral"}`}>
+                            {issue.at ?? "—"}
+                          </span>
+                          <span className="tiny faint" style={{ marginLeft: "auto" }}>
+                            {issue.severity}
+                          </span>
+                        </div>
+                        <div style={{ marginTop: 8, lineHeight: 1.5 }}>{issue.issue}</div>
+                        {issue.fix ? (
+                          <div className="tiny" style={{ color: "var(--good)", marginTop: 6 }}>
+                            Fix: {issue.fix}
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                  {(detail.review.top_fixes ?? []).length ? (
+                    <>
+                      <div className="section-head"><h2>Top fixes</h2></div>
+                      <div className="stack" style={{ gap: 8 }}>
+                        {(detail.review.top_fixes ?? []).map((fix, index) => (
+                          <div className="row" key={index} style={{ alignItems: "flex-start" }}>
+                            <div className="scene-num">{String(index + 1).padStart(2, "0")}</div>
+                            <div style={{ lineHeight: 1.5 }}>{fix}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <div className="empty">No AI review yet.</div>
+              )}
             </div>
           )}
 

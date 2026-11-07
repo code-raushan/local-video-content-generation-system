@@ -189,6 +189,7 @@ def project_detail(project_id: str) -> dict[str, Any]:
         raise HTTPException(404, "unknown project") from None
     directory = ROOT / "projects" / payload["slug"]
     payload["qc"] = read_json(directory / "qc.json")
+    payload["review"] = read_json(directory / "review.json")
     payload["brief"] = read_json(directory / "brief.json")
     payload["script"] = read_json(directory / "script.json")
     payload["storyboard"] = read_json(directory / "storyboard.json")

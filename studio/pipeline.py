@@ -10,7 +10,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Callable
 
-from . import align, art, audio, db, local_models, notify, qc, render, research, voice, writer
+from . import align, art, audio, db, local_models, notify, qc, render, research, review, voice, writer
 from .config import (
     PROJECTS,
     ROOT,
@@ -46,6 +46,7 @@ STAGES: list[tuple[str, str]] = [
     ("sfx", "Sound design"),
     ("assemble", "Edit"),
     ("qc", "Quality check"),
+    ("review", "AI review"),
     ("gate_b", "Gate B · Review"),
     ("master", "Master"),
 ]
@@ -209,14 +210,17 @@ def stage_storyboard(ctx: Ctx) -> None:
     motion_backend = settings()["backends"].get("motion", "none")
 
     scenes = []
-    hero_budget = 2 if motion_backend != "none" else 0
+    default_heroes = int((ctx.channel.get("defaults") or {}).get("hero_shots", 1))
+    hero_budget = default_heroes if motion_backend != "none" else 0
+    hero_indices = set()
+    if hero_budget >= 2:
+        hero_indices = {0, max(1, len(script.scenes) - 3)}
+    elif hero_budget == 1:
+        hero_indices = {0}
     for i, (scene, (start, end)) in enumerate(zip(script.scenes, spans)):
         next_start = spans[i + 1][0] if i + 1 < len(spans) else end
         duration = max(1.6, next_start - start)
-        visual_type = "still"
-        if hero_budget and i in (0, max(1, len(script.scenes) - 3)):
-            visual_type = "ai_video"
-            hero_budget -= 1
+        visual_type = "ai_video" if i in hero_indices else "still"
         transition = "zoom" if scene.visual_type == "ai_video" or i == 0 else "fade"
         if ctx.template.get("cut_style") == "hard":
             transition = "cut" if i else "zoom"
@@ -520,6 +524,23 @@ def stage_qc(ctx: Ctx) -> None:
     ctx.report(1.0, f"QC {report.score}/100 · {state}", force=True)
 
 
+def stage_review(ctx: Ctx) -> None:
+    ctx.report(0.2, "Watching the cut")
+    storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
+    qc_data = ctx.data("qc.json") or {}
+    try:
+        result = review.review_cut(ctx.dir / "renders/preview.mp4", storyboard.model_dump(), qc_data)
+    except Exception as exc:  # noqa: BLE001
+        result = {"error": str(exc)[:500]}
+    ctx.write("review.json", result)
+    ctx.artifact("review", ctx.dir / "review.json")
+    if result.get("error"):
+        ctx.report(1.0, "AI review unavailable · continuing", force=True)
+    else:
+        verdict = result.get("verdict", "unknown")
+        ctx.report(1.0, f"AI review · {verdict} · {len(result.get('issues', []))} notes", force=True)
+
+
 def stage_master(ctx: Ctx) -> None:
     _memory_gate(ctx, required_gb=5.0)
     ctx.report(0.1, "Encoding master")
@@ -587,7 +608,7 @@ def _upscale(source: Path, dest: Path, width: int, height: int) -> None:
 
     with Image.open(source) as img:
         img = img.convert("RGB").resize((width, height), Image.LANCZOS)
-        img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=55, threshold=3))
+        img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=85, threshold=3))
         img.save(dest, "JPEG", quality=93, subsampling=0, optimize=True)
 
 
@@ -667,6 +688,7 @@ STAGE_FUNCS: dict[str, Callable[[Ctx], None]] = {
     "sfx": stage_sfx,
     "assemble": stage_assemble,
     "qc": stage_qc,
+    "review": stage_review,
     "master": stage_master,
 }
 
@@ -733,6 +755,13 @@ class Runner:
                 db.add_event(project_id, None, "Rejected by reviewer")
                 return
             job = db.one("SELECT * FROM jobs WHERE project_id=? AND stage=?", (project_id, stage))
+            if not job:
+                # Backward-compatible: add stages introduced after the project was created.
+                db.execute(
+                    "INSERT OR IGNORE INTO jobs(project_id, stage, seq, status) VALUES(?,?,?,?)",
+                    (project_id, stage, STAGE_ORDER[stage], "pending"),
+                )
+                job = db.one("SELECT * FROM jobs WHERE project_id=? AND stage=?", (project_id, stage))
             if not job:
                 continue
             if job["status"] == "done" and _artifacts_present(project_id, stage):
