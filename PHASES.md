@@ -86,7 +86,7 @@ QC 90/100, 17 MB master.
 - [x] `--hero-safe` hero framing: wide architecture/landscape, no people/hands/faces
 - [x] LTX I2V prompt engineering: single take, motion/atmosphere/camera paragraph
 - [ ] ACE-Step music backend
-- [ ] LTX-2.5 q4 probe (gated pack; needs HF auth)
+- [x] LTX-2.5 q4 probe — viable on 24 GB, but 2.3 stays default (sharper, same speed)
 - [x] memory gates + Remotion concurrency 1; LTX low-RAM peaks at 15.6 GB
 
 **Verified:** 19.5 GB downloaded and sha256-checked. 121-frame clips take 73–81 s at

@@ -63,6 +63,31 @@ concurrency 1 keep the 24 GB ceiling safe.
   `services/FastVideo` runtime are gone; the code path and `studio bench --video`
   flag were removed with them.
 
+## LTX-2.5 q4 probe (2026-11-07)
+
+Selective pack: **29.03 GB** downloaded and sha256-verified (27.0 GB model,
+10.1 GB bundled Gemma-4 text encoder).
+
+| Test | LTX-2.3 q4 | LTX-2.5 q4 |
+|---|---:|---:|
+| 33 frames, bank lobby | 170.6 s | **167.8 s** |
+| 121 frames, bank lobby | 597.8 s | **578.1 s** |
+| Peak memory | 15.6 GB | **16.6 GB** |
+| Swaps | 0 | **0** |
+| Colour jump (bank) | 3.7 | **0.6** |
+| Colour jump (data center) | 1.7 | **1.2** |
+| Sharpness (bank) | **18.1** | 16.3 |
+| Sharpness (data center) | **8.0** | 7.3 |
+
+**Decision: stay on LTX-2.3 q4.** 2.5 q4 is technically viable on 24 GB with
+`--low-ram`, but it is slightly softer on both subjects and offers no speed gain.
+Its only clear win is colour stability, and 2.3 is already comfortably inside the
+QC threshold. q8 would be the plausible quality upgrade, but the selective pack is
+~43 GB and too tight for 24 GB RAM.
+
+The 2.5 pack is currently retained for a future comparison; removing it would
+reclaim ~27 GB.
+
 ## Screenshots
 
 - `docs/screenshots/dashboard.jpg`

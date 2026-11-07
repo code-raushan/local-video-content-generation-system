@@ -380,6 +380,8 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 - With no LTX install, the motion stage logs a warning and uses stills.
 - FastMetal/Wan was removed on 2026-11-07 to free 18.4 GB; LTX is the only
   video backend.
+- LTX-2.5 q4 was probed on 24 GB: same speed, more colour-stable, but slightly
+  softer than 2.3. 2.3 remains the default; details in `docs/STATUS.md`.
 
 ### Edit and audio
 
