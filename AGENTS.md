@@ -155,3 +155,27 @@ system is always testable end-to-end without downloads.
 3. Write a matching job row on project creation (the runner handles ordering).
 4. Add a UI label + icon in `web/src/stages.ts`.
 5. Add it to the tests in `tests/test_pipeline.py`.
+
+## 11. GitHub remotes — push to both
+
+This checkout has two remotes. **Every push must go to both**:
+
+- `origin` — `xkit-labs-team/local-video-content-generation-system`
+- `personal` — `code-raushan/local-video-content-generation-system`
+
+The local Git config defaults to the `xkit-labs` credential, so the personal push
+must explicitly use the `code-raushan` account. Use:
+
+```bash
+# org
+GH_TOKEN=$(gh auth token --user xkit-labs) \
+  git -c credential.username=xkit-labs push origin main
+
+# personal
+GH_TOKEN=$(gh auth token --user code-raushan) \
+  git -c credential.username=code-raushan push personal main
+```
+
+Or run `scripts/push_all.sh`, which pushes the current branch to both remotes.
+Do not remove or repoint either remote. If a push fails on one remote, fix it before
+considering the push complete.
