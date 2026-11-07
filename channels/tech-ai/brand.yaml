@@ -13,8 +13,7 @@ fonts:
   mono: "SF Mono"
 
 visual_style: >
-  dark cinematic editorial photography, 35mm, shallow depth of field, practical light,
-  deep shadows, fine film grain, restrained colour, no text or logos
+  dark cinematic editorial photography, 35mm, deep focus, crisp detail, practical light, deep shadows, fine film grain, restrained colour, no text or logos
 
 visual_motifs:
   - macro detail of a server rack in a dark data hall, teal rim light

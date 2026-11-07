@@ -7,6 +7,7 @@ Usage: python scripts/fetch_model.py <repo> <local_dir>
 from __future__ import annotations
 
 import hashlib
+import fnmatch
 import json
 import subprocess
 import sys
@@ -33,6 +34,12 @@ def main() -> int:
         data = json.load(response)
 
     files = data.get("siblings", [])
+    includes = sys.argv[3:]
+    if includes:
+        files = [
+            f for f in files
+            if any(fnmatch.fnmatch(f["rfilename"], pattern) for pattern in includes)
+        ]
     total = sum((f.get("size") or 0) for f in files)
     print(f"{repo}: {len(files)} files · {total / 1e9:.2f} GB → {local}", flush=True)
 

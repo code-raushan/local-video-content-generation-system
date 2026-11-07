@@ -497,7 +497,8 @@ Do not expose the API publicly without adding authentication. The default bind i
 ### Video
 
 - 1080×1920, 30 fps, H.264 + AAC.
-- Stills generated at 896×1600, sharpened once on upscale; AI clips sharpened on upscale.
+- Stills generated at 896×1600, **deep focus / crisper detail** by default, sharpened
+  once on upscale; AI clips sharpened on upscale.
 - Captions visible 100% of runtime, 2–4 words per card, inside safe areas
   (top 220 px, bottom 320 px).
 - Authored caption per scene with word-level highlight; not arbitrary word chunks.
