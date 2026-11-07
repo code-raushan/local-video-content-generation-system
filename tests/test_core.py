@@ -40,6 +40,15 @@ def test_hook_scoring_prefers_specific():
     assert writer.score_hook(specific, "Nvidia") > writer.score_hook(generic, "AI")
 
 
+def test_capacity_retry_delay():
+    from studio import llm
+
+    slow = llm._retry_delay(RuntimeError("prefill_cap_refused: cell is at capacity; retry after 30 s"), 0)
+    fast = llm._retry_delay(RuntimeError("connection reset"), 0)
+    assert slow >= 30
+    assert fast < 5
+
+
 def test_alignment_covers_scene():
     words = ["This", "is", "a", "test", "sentence."]
     out = align.align_scene(words, 2.0, 5.0)

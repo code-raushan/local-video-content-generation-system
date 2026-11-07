@@ -687,6 +687,24 @@ See [`docs/STATUS.md`](docs/STATUS.md) for model state, open work and exact bloc
 
 ---
 
+## Troubleshooting
+
+### `prefill_cap_refused` / “cell is at capacity”
+
+Upstream admission control at the **prefill** stage: the serving cell for that model is
+full and refused the request before generating. It is transient and unrelated to your
+quota. The client now backs off 30 s, 60 s, then 120 s (with jitter) for this error.
+
+If it repeats, reduce prefill pressure:
+
+- do not upload a full 47 s video in one request — send 15 s windows;
+- compress review copies to 540×960, 24 fps, CRF 28 (~2 MB for 47 s);
+- prefer `glm-5.3-flash` for long-video review (smaller/serving-friendly) and keep
+  `kimi-k3.1-pro` for the final pass;
+- avoid parallel video reviews; one at a time.
+
+Do not confuse it with `FreeUsageLimitError` (billing) or HTTP 400 (prompt too long).
+
 ## Acknowledgements
 
 Apple MLX, MLX Audio, mflux, FLUX.2, Wan 2.2 / FastVideo, Kokoro, Whisper,

@@ -89,3 +89,5 @@ concurrency 1 keep the 24 GB ceiling safe.
 5. **Colour-flicker QC** — the strobe was caught by eye, not by the automated report.
    A per-frame hue-variance check would make this a hard gate.
 6. **Image-to-video** — LTX-2.3 adapter planned for composition-consistent hero shots.
+7. **Provider capacity** — `prefill_cap_refused` is upstream admission control; the
+   LLM client backs off 30/60/120 s and video reviews should use 15 s windows.

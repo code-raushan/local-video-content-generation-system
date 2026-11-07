@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import re
 import time
 from typing import Any
@@ -55,6 +56,24 @@ def _headers(cfg: dict[str, str], protocol: str) -> dict[str, str]:
     else:
         headers["Authorization"] = f"Bearer {cfg['api_key']}"
     return headers
+
+
+def _retry_delay(exc: Exception, attempt: int) -> float:
+    """Capacity refusals need a long pause; ordinary failures can retry faster."""
+    text = str(exc).lower()
+    if "prefill_cap_refused" in text or "cell is at capacity" in text:
+        base = 30.0
+    elif "429" in text or "rate limit" in text or "too many requests" in text:
+        base = 15.0
+    elif "503" in text or "unavailable" in text or "overloaded" in text:
+        base = 10.0
+    else:
+        base = 2.0
+    match = re.search(r"after\s+(\d+)\s*s", text)
+    if match:
+        base = max(base, float(match.group(1)))
+    delay = min(300.0, base * (2 ** attempt))
+    return delay + random.uniform(0, min(5.0, delay * 0.2))
 
 
 def _post(cfg: dict[str, str], protocol: str, payload: dict[str, Any],
@@ -129,7 +148,7 @@ def chat(messages: list[dict[str, str]], *, model: str | None = None, temperatur
                 return _text_from(data, proto)
             except Exception as exc:  # noqa: BLE001
                 last = exc
-        time.sleep(0.8 * (attempt + 1))
+        time.sleep(_retry_delay(last or LLMError("unknown"), attempt))
         temperature = max(0.2, temperature - 0.15)
     raise LLMError(str(last))
 
