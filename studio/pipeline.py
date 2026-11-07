@@ -54,7 +54,7 @@ STAGE_ORDER = {name: i for i, (name, _) in enumerate(STAGES)}
 STAGE_LABELS = dict(STAGES)
 GATES = {"gate_a": "a", "gate_b": "b"}
 
-HEAVY = {"mflux", "fastmetal", "ltx", "acestep", "mlx"}
+HEAVY = {"mflux", "ltx", "acestep", "mlx"}
 
 # A hero clip is only as good as the still it is conditioned on. LTX I2V preserves
 # architecture and landscapes well, but warps hands, faces and crowds. `--hero-safe`
@@ -538,91 +538,71 @@ def stage_motion(ctx: Ctx) -> None:
         return
 
     status = local_models.status()
-    # Hero-safe is an I2V contract: prefer LTX even when the global backend is
-    # FastMetal, because only image conditioning can lock the approved composition.
-    use_ltx = bool(status.get("ltx")) and (backend in ("ltx", "auto") or hero_safe)
-    use_fastmetal = bool(status.get("fastmetal")) and (
-        backend in ("fastmetal", "auto") or not use_ltx
-    )
-    if hero_safe and not use_ltx:
-        ctx.log("hero-safe · LTX unavailable; FastMetal cannot lock composition", "warn")
-    if use_ltx or use_fastmetal:
-        clip_dir = ctx.dir / "clips"
-        clip_dir.mkdir(parents=True, exist_ok=True)
-        for index, scene in enumerate(ai_scenes):
-            ctx.report((index + 0.1) / max(1, len(ai_scenes)), f"Hero clip {index + 1}/{len(ai_scenes)}")
-            raw = clip_dir / f"{scene.id}_raw.mp4"
-            out = clip_dir / f"{scene.id}.mp4"
-            prompt = scene.video_prompt or (
-                f"Wide cinematic establishing shot. {scene.image_prompt}. "
-                f"{scene.motion_prompt}. Empty scene, no people, no hands, no faces, "
-                "no text, no logos. Stable exposure, film grain."
-            )
-            if hero_safe:
-                prompt = (
-                    f"{prompt} Wide architectural or landscape shot. "
-                    "No people, no hands, no faces."
-                )
-            try:
-                best_seed = 42 + index
-                best_jump = 999.0
-                meta = {}
-                max_attempts = 3 if use_fastmetal else 2
-                accept_jump = 18 if use_fastmetal else 26
-                for attempt in range(max_attempts):
-                    candidate = clip_dir / f"{scene.id}_raw_{attempt}.mp4"
-                    if use_ltx and scene.image and (ROOT / scene.image).exists():
-                        motion_prompt = _ltx_i2v_prompt(scene, hero_safe)
-                        meta = local_models.ltx_i2v(
-                            motion_prompt, ROOT / scene.image, candidate,
-                            width=704, height=1280, frames=121,
-                            seed=best_seed + attempt * 101,
-                        )
-                        meta["prompt"] = motion_prompt
-                    else:
-                        meta = local_models.fastmetal_video(
-                            prompt, candidate, width=704, height=1280, frames=121,
-                            fast=False, fast_spatial=True, seed=best_seed + attempt * 101,
-                        )
-                        meta["prompt"] = prompt
-                    jump = qc.clip_colour_jump(candidate)
-                    ctx.log(
-                        f"{scene.id} · take {attempt + 1}: colour jump {jump:.0f}/255, "
-                        f"sharpness {qc.clip_sharpness(candidate):.0f}",
-                    )
-                    if jump < best_jump:
-                        best_jump = jump
-                        raw.unlink(missing_ok=True)
-                        candidate.replace(raw)
-                        best_seed = 42 + index
-                    else:
-                        candidate.unlink(missing_ok=True)
-                    if jump <= accept_jump:
-                        break
-                meta["colour_jump"] = best_jump
-                check([
-                    "ffmpeg", "-y", "-loglevel", "error",
-                    "-stream_loop", "-1", "-i", str(raw),
-                    "-t", f"{scene.duration:.3f}",
-                    "-vf",
-                    f"scale={storyboard.width}:{storyboard.height}:flags=lanczos,"
-                    "unsharp=5:5:1.0:5:5:0.0,cas=0.3",
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "16",
-                    "-pix_fmt", "yuv420p", "-r", str(storyboard.fps),
-                    "-an", str(out),
-                ], timeout=900)
-                raw.unlink(missing_ok=True)
-                scene.clip = rel(out)
-                scene.visual_type = "ai_video"
-                ctx.artifact("clip", out, scene_id=scene.id, meta=meta)
-                ctx.log(f"{scene.id} · {meta.get('engine', 'video')} {meta.get('seconds')}s")
-            except Exception as exc:  # noqa: BLE001
-                ctx.log(f"{scene.id} · video failed, keeping still: {exc}", "warn")
-                scene.visual_type = "still"
-    else:
+    if not status.get("ltx"):
         for scene in ai_scenes:
             scene.visual_type = "still"
-        ctx.log(f"{backend}: no clip backend available · renderer motion", "warn")
+        ctx.write("storyboard.json", storyboard.model_dump())
+        ctx.artifact("storyboard", ctx.dir / "storyboard.json")
+        ctx.log("LTX I2V unavailable · renderer motion", "warn")
+        ctx.report(1.0, "Renderer motion (no diffusion clips)", force=True)
+        return
+
+    clip_dir = ctx.dir / "clips"
+    clip_dir.mkdir(parents=True, exist_ok=True)
+    for index, scene in enumerate(ai_scenes):
+        ctx.report((index + 0.1) / max(1, len(ai_scenes)),
+                   f"Hero clip {index + 1}/{len(ai_scenes)}")
+        raw = clip_dir / f"{scene.id}_raw.mp4"
+        out = clip_dir / f"{scene.id}.mp4"
+        try:
+            if not scene.image or not (ROOT / scene.image).exists():
+                raise RuntimeError("approved still missing")
+            best_seed = 42 + index
+            best_jump = 999.0
+            meta = {}
+            for attempt in range(2):
+                candidate = clip_dir / f"{scene.id}_raw_{attempt}.mp4"
+                motion_prompt = _ltx_i2v_prompt(scene, hero_safe)
+                meta = local_models.ltx_i2v(
+                    motion_prompt, ROOT / scene.image, candidate,
+                    width=704, height=1280, frames=121,
+                    seed=best_seed + attempt * 101,
+                )
+                meta["prompt"] = motion_prompt
+                jump = qc.clip_colour_jump(candidate)
+                ctx.log(
+                    f"{scene.id} · take {attempt + 1}: colour jump {jump:.0f}/255, "
+                    f"sharpness {qc.clip_sharpness(candidate):.0f}",
+                )
+                if jump < best_jump:
+                    best_jump = jump
+                    raw.unlink(missing_ok=True)
+                    candidate.replace(raw)
+                    best_seed = 42 + index
+                else:
+                    candidate.unlink(missing_ok=True)
+                if jump <= 26:
+                    break
+            meta["colour_jump"] = best_jump
+            check([
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-stream_loop", "-1", "-i", str(raw),
+                "-t", f"{scene.duration:.3f}",
+                "-vf",
+                f"scale={storyboard.width}:{storyboard.height}:flags=lanczos,"
+                "unsharp=5:5:1.0:5:5:0.0,cas=0.3",
+                "-c:v", "libx264", "-preset", "medium", "-crf", "16",
+                "-pix_fmt", "yuv420p", "-r", str(storyboard.fps),
+                "-an", str(out),
+            ], timeout=900)
+            raw.unlink(missing_ok=True)
+            scene.clip = rel(out)
+            scene.visual_type = "ai_video"
+            ctx.artifact("clip", out, scene_id=scene.id, meta=meta)
+            ctx.log(f"{scene.id} · {meta.get('engine', 'video')} {meta.get('seconds')}s")
+        except Exception as exc:  # noqa: BLE001
+            ctx.log(f"{scene.id} · video failed, keeping still: {exc}", "warn")
+            scene.visual_type = "still"
 
     ctx.write("storyboard.json", storyboard.model_dump())
     ctx.artifact("storyboard", ctx.dir / "storyboard.json")

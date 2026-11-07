@@ -45,7 +45,6 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     checks.append((models["whisper"], "Whisper turbo (word timing)", "python scripts/fetch_model.py mlx-community/whisper-large-v3-turbo-asr-fp16 models/whisper-large-v3-turbo"))
     checks.append((models["flux"], "FLUX.2 klein 4B (keyframes)", "python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-klein-4b-4bit"))
     checks.append((models.get("ltx"), "LTX-2.3 I2V (hero video)", "install services/ltx-2-mlx + models/ltx-2.3-q4"))
-    checks.append((models["fastmetal"], "FastMetal 5B (fallback video)", "python scripts/fetch_model.py FastVideo/FastMetal-5B-QAD models/FastMetal-5B-QAD"))
     checks.append((llm.available(), "LLM API (script quality)", "set STUDIO_LLM_BASE_URL / API_KEY / MODEL"))
     checks.append((research.available(), "Research API (verified claims)", "set STUDIO_RESEARCH_API_KEY"))
     checks.append((free_gb() > 15, f"Disk {free_gb():.0f} GB free", "free space or move models to an SSD"))
@@ -119,21 +118,6 @@ def cmd_bench(args: argparse.Namespace) -> int:
     audio.build_music(out_dir / "music.wav", 10.0)
     results["music_synth"] = {"seconds": round(time.time() - t0, 2), "engine": "numpy"}
     print(ok(f"music (10s) · {results['music_synth']['seconds']}s · numpy"))
-
-    if args.video and real.get("fastmetal"):
-        t0 = time.time()
-        try:
-            meta = local_models.fastmetal_video(
-                "cinematic close-up of a server rack, slow dolly in, teal rim light",
-                out_dir / "clip.mp4", width=704, height=1280, frames=33,
-                fast=False, fast_spatial=True,
-            )
-            results["video_fastmetal"] = {
-                "seconds": meta.get("seconds"), "engine": "FastMetal-5B", "frames": 33,
-            }
-            print(ok(f"hero clip (33 frames) · {meta.get('seconds')}s · FastMetal-5B"))
-        except Exception as exc:  # noqa: BLE001
-            print(warn(f"FastMetal failed: {exc}"))
 
     if args.full:
         from . import render
@@ -402,7 +386,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--channel", default="tech-ai")
     p.add_argument("--full", action="store_true", help="also benchmark the Remotion render")
     p.add_argument("--no-images", action="store_true", help="skip the FLUX keyframe benchmark")
-    p.add_argument("--video", action="store_true", help="also generate a 33-frame FastMetal clip")
     p.set_defaults(func=cmd_bench)
 
     p = sub.add_parser("bench-llm", help="benchmark text models on script generation")

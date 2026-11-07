@@ -18,8 +18,6 @@ from .util import check, media_duration
 
 AUDIO_PY = ROOT / ".venv-audio/bin/python"
 IMAGE_BIN = ROOT / ".venv-image/bin/mflux-generate-flux2"
-VIDEO_PY = ROOT / ".venv-video/bin/python"
-VIDEO_SCRIPT = ROOT / "services/FastVideo/examples/inference/basic/mlx_wan22_generate.py"
 LTX_BIN = ROOT / "services/ltx-2-mlx/.venv/bin/ltx-2-mlx"
 LTX_MODEL = ROOT / "models/ltx-2.3-q4"
 GEMMA_MODEL = ROOT / "models/gemma-3-12b-4bit"
@@ -27,7 +25,6 @@ GEMMA_MODEL = ROOT / "models/gemma-3-12b-4bit"
 KOKORO_MODEL = ROOT / "models/Kokoro-82M-8bit"
 WHISPER_MODEL = ROOT / "models/whisper-large-v3-turbo"
 FLUX_MODEL = ROOT / "models" / "flux2-klein-4b-4bit"
-FASTMETAL_MODEL = ROOT / "models/FastMetal-5B-QAD"
 
 
 def _env() -> dict[str, str]:
@@ -150,47 +147,6 @@ def flux_image(prompt: str, out: Path, *, width: int = 704, height: int = 1248,
 
 # --------------------------------------------------------------------------- video
 
-def fastmetal_video(prompt: str, out: Path, *, width: int = 704, height: int = 1280,
-                    frames: int = 81, fps: int = 24, seed: int = 42,
-                    fast: bool = False, fast_spatial: bool = True) -> dict[str, Any]:
-    if not VIDEO_PY.exists() or not VIDEO_SCRIPT.exists():
-        raise RuntimeError("video venv or FastVideo checkout missing")
-    model = FASTMETAL_MODEL
-    if not (model / "mlx_dit.json").exists():
-        raise RuntimeError(f"FastMetal weights missing at {model}")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    metrics = out.with_suffix(".metrics.json")
-    cmd = [
-        str(VIDEO_PY), str(VIDEO_SCRIPT),
-        "--output-path", str(out),
-        "--text-encoder-root", str(model),
-        "--mlx-checkpoint", str(model),
-        "--vae-root", str(model / "vae"),
-        "--prompt", prompt,
-        "--width", str(width),
-        "--height", str(height),
-        "--num-frames", str(frames),
-        "--fps", str(fps),
-        "--seed", str(seed),
-        "--metrics-json", str(metrics),
-    ]
-    if fast:
-        cmd.append("--fast")
-    if fast_spatial:
-        cmd.extend(["--fast-spatial", "--fast-spatial-sharpen", "1.2"])
-    started = time.time()
-    result = _run(cmd, timeout=5400)
-    if result.returncode != 0 or not out.exists():
-        _fail("fastmetal", result)
-    meta: dict[str, Any] = {"seconds": round(time.time() - started, 1), "engine": "fastmetal-5b"}
-    if metrics.exists():
-        try:
-            meta.update(json.loads(metrics.read_text()))
-        except json.JSONDecodeError:
-            pass
-    return meta
-
-
 def ltx_i2v(prompt: str, image: Path, out: Path, *, width: int = 704,
             height: int = 1280, frames: int = 121, fps: int = 24,
             seed: int = 42) -> dict[str, Any]:
@@ -222,27 +178,14 @@ def ltx_i2v(prompt: str, image: Path, out: Path, *, width: int = 704,
 
 # --------------------------------------------------------------------------- probes
 
-def _fastmetal_ready() -> bool:
-    dit = FASTMETAL_MODEL / "mlx_dit.safetensors"
-    if not (dit.exists() and dit.stat().st_size > 4_000_000_000):
-        return False
-    if not (FASTMETAL_MODEL / "mlx_dit.json").exists():
-        return False
-    encoder = list((FASTMETAL_MODEL / "text_encoder").glob("*.safetensors"))
-    vae = list((FASTMETAL_MODEL / "vae").glob("*.safetensors"))
-    return bool(encoder and vae)
-
-
 def status() -> dict[str, Any]:
     return {
         "kokoro": KOKORO_MODEL.exists() and (KOKORO_MODEL / "config.json").exists(),
         "whisper": WHISPER_MODEL.exists(),
         "flux": IMAGE_BIN.exists(),
-        "fastmetal": _fastmetal_ready(),
         "ltx": LTX_BIN.exists()
         and (LTX_MODEL / "transformer-distilled.safetensors").exists()
         and (GEMMA_MODEL / "model-00001-of-00002.safetensors").exists(),
         "venv_audio": AUDIO_PY.exists(),
         "venv_image": IMAGE_BIN.exists(),
-        "venv_video": VIDEO_PY.exists(),
     }

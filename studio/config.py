@@ -42,7 +42,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "llm_model": "",
         "research": "auto",     # auto | none
         "stills": "procedural",  # procedural | mflux
-        "motion": "none",       # none | fastmetal | ltx
+        "motion": "none",       # none | ltx
         "voice": "say",         # say | mlx
         "music": "synth",       # synth | acestep
         "align": "heuristic",   # heuristic | whisper

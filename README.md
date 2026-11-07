@@ -189,21 +189,7 @@ wide/architectural/object shots. It warps hands and faces; keep those out of her
 
 </details>
 
-<details>
-<summary><b>Video — FastMetal / Wan 2.2 TI2V 5B (fallback / T2V)</b></summary>
 
-```bash
-git clone --depth 1 https://github.com/hao-ai-lab/FastVideo.git services/FastVideo
-uv venv --python 3.12 .venv-video
-uv pip install --python .venv-video/bin/python -e "services/FastVideo[mlx]"
-
-# 19.5 GB: ~5 GB DiT + ~14 GB UMT5 text encoder + VAE
-python scripts/fetch_model.py FastVideo/FastMetal-5B-QAD models/FastMetal-5B-QAD
-```
-
-This is optional. Without it, the motion stage uses designed camera moves on stills.
-
-</details>
 
 ### 4. Verify
 
@@ -219,7 +205,6 @@ studio doctor
 ✓ Whisper turbo (word timing)
 ✓ FLUX.2 klein 4B (keyframes)
 ✓ LTX-2.3 I2V (hero video)   → services/ltx-2-mlx + models/ltx-2.3-q4
-! FastMetal 5B (fallback)     → python scripts/fetch_model.py ...
 ✓ LLM API (script quality)
 ✓ Research API (verified claims)
 ✓ Disk 101 GB free
@@ -227,7 +212,7 @@ studio doctor
 ```
 
 `studio bench` measures the real backends on your machine. `studio bench --full`
-also renders a short Remotion clip; `--video` adds a 33-frame FastMetal test.
+also renders a short Remotion clip.
 
 ---
 
@@ -271,7 +256,7 @@ backends:
   llm_model: gpt-5.6-luna
   research: auto
   stills: mflux          # mflux | procedural
-  motion: fastmetal      # fastmetal | none
+  motion: ltx            # ltx | none
   voice: kokoro          # kokoro | say
   music: synth           # synth | acestep (not wired yet)
   align: whisper         # whisper | heuristic
@@ -307,7 +292,7 @@ research → script → voice → align → storyboard → stills
 | `storyboard` | real durations, prompts, transitions, b-roll flags | orchestrator |
 | `stills` | 704×1248 keyframe → upscale to 1080×1920 | FLUX.2 klein 4B |
 | `gate_a` | human review of story + keyframes | studio UI |
-| `motion` | 1 hero clip | **LTX-2.3 I2V** (FastMetal T2V fallback) |
+| `motion` | 1 hero clip | **LTX-2.3 I2V** |
 | `music` / `sfx` | score + whooshes/impacts/riser | numpy synth |
 | `assemble` | mix audio, stage assets, render | Remotion |
 | `qc` | automated checks + score | ffprobe/ffmpeg |
@@ -392,8 +377,9 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
   shot, atmosphere, a single present-tense camera move with an end state, subtle
   light/dust motion, and a stable hold. The prompt describes what changes; the
   still already defines what is in frame.
-- **FastMetal-5B** (Wan 2.2 T2V) remains a fallback, not the default.
-- Without a video backend the motion stage logs a warning and uses stills.
+- With no LTX install, the motion stage logs a warning and uses stills.
+- FastMetal/Wan was removed on 2026-11-07 to free 18.4 GB; LTX is the only
+  video backend.
 
 ### Edit and audio
 
@@ -578,7 +564,7 @@ studio/                 Python package (daemon, pipeline, API, CLI)
   research.py           Parallel Search + honest offline fallback
   writer.py             script writer, hook scoring, critic
   art.py                procedural stills (fallback)
-  local_models.py       Kokoro / Whisper / FLUX / FastMetal subprocess adapters
+  local_models.py       Kokoro / Whisper / FLUX / LTX subprocess adapters
   voice.py              macOS `say` backend
   align.py              heuristic word timing
   audio.py              score, SFX, ducked mix, master
@@ -611,7 +597,6 @@ services/               external checkouts (gitignored)
 - **24 GB is the real constraint.** Only one diffusion/model job runs at a time.
 - FLUX peaks around 3.6 GB MLX / ~5 GB RSS at 704×1248. Do not raise resolution
   blindly; upscale after generation.
-- FastMetal needs the 14 GB UMT5 text encoder plus the 5 GB DiT and 2.8 GB VAE.
   It is listed at 16 GB+, but 24 GB is the realistic floor for comfortable runs.
 - Video generation is minutes per clip, not interactive. This is an overnight batch
   system. A 45 s reel is ~6–10 minutes of compute; plan 4–6 reels per night.
@@ -661,7 +646,6 @@ Check before monetising a channel:
 | Component | License |
 |---|---|
 | FLUX.2 klein 4B | Apache-2.0 |
-| Wan 2.2 / FastMetal-5B | Apache-2.0 |
 | Kokoro 82M | Apache-2.0 |
 | Whisper | MIT |
 | Remotion | Free for individuals and teams ≤ 3; company licence above that |
@@ -708,7 +692,7 @@ Measured on an M4 Pro / 24 GB:
 | voice (Kokoro, 7 scenes) | 26 s |
 | align (Whisper) | 6 s |
 | from stills (12 × FLUX) | 279 s |
-| from motion (2 × FastMetal, 121 frames) | 132 s |
+| from motion (1 × LTX I2V, 121 frames) | ~600 s |
 | from edit (Remotion) | 45 s |
 | from master | 7 s |
 | **47 s tech-ai reel total** | **~8.9 min** |
@@ -719,7 +703,7 @@ roughly 7–8 min on this machine.
 
 Two real masters from this repo (media is gitignored, screenshots only):
 
-- **tech-ai / contrarian** — 47.3 s, 47 MB, 1 FastMetal hero clip, QC 95, 12 min.
+- **tech-ai / contrarian** — 47.3 s, 47 MB, 1 legacy FastMetal hero clip, QC 95, 12 min.
 - **money / mechanism** — 36.6 s, 35 MB, 1 hero clip, McKinsey + RevenueCat sourced
   claims, QC 95, 11 min.
 - **tech-ai / mechanism** — "Why AI data centers are moving to the desert", 42.0 s,
@@ -760,5 +744,5 @@ Do not confuse it with `FreeUsageLimitError` (billing) or HTTP 400 (prompt too l
 
 ## Acknowledgements
 
-Apple MLX, MLX Audio, mflux, FLUX.2, Wan 2.2 / FastVideo, Kokoro, Whisper,
+Apple MLX, MLX Audio, mflux, FLUX.2, LTX-2.3, Kokoro, Whisper,
 Remotion, FastAPI and FFmpeg.

@@ -81,7 +81,7 @@ QC 90/100, 17 MB master.
 - [x] Whisper large-v3-turbo word timestamps
 - [x] FLUX.2 klein 4B 4-bit keyframes
 - [x] Subprocess isolation, file-backed logs, memory gate
-- [x] FastMetal-5B video backend — weights verified, 2 hero clips rendered
+- [x] FastMetal-5B backend removed (weights + runtime) after LTX proved out; 18.4 GB freed
 - [x] LTX-2.3 image-to-video backend (q4 + Gemma 3 12B, 1 hero clip)
 - [x] `--hero-safe` hero framing: wide architecture/landscape, no people/hands/faces
 - [x] LTX I2V prompt engineering: single take, motion/atmosphere/camera paragraph
