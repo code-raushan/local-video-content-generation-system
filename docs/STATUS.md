@@ -85,8 +85,8 @@ Its only clear win is colour stability, and 2.3 is already comfortably inside th
 QC threshold. q8 would be the plausible quality upgrade, but the selective pack is
 ~43 GB and too tight for 24 GB RAM.
 
-The 2.5 pack is currently retained for a future comparison; removing it would
-reclaim ~27 GB.
+The 2.5 pack was removed on 2026-11-07, reclaiming ~27 GB. LTX-2.3 q4 remains the
+only video backend.
 
 ## Screenshots
 
