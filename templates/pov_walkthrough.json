@@ -1,0 +1,33 @@
+{
+  "id": "pov_walkthrough",
+  "name": "POV walkthrough",
+  "description": "Put the viewer inside the decision: you are the operator, and the obvious move is expensive.",
+  "target_seconds": 26,
+  "max_seconds": 34,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
+  "cut_style": "soft",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "statement",
+  "layers": {
+    "ai_video": 0.15,
+    "stills": 0.55,
+    "graphics": 0.3
+  },
+  "music": {
+    "bpm": 92,
+    "energy": 0.32
+  },
+  "content": {
+    "share_trigger": "identity",
+    "save_trigger": "framework",
+    "comment_prompt": "What would you decide here?"
+  }
+}

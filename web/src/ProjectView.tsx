@@ -8,6 +8,7 @@ import {
   STATUS_LABEL,
   timeAgo,
 } from "./api";
+import { ContentPlanPanel } from "./ContentPlanPanel";
 import {
   Keyframes,
   LogPanel,
@@ -22,6 +23,7 @@ import {
 
 type Tab =
   | "activity"
+  | "content"
   | "storyboard"
   | "script"
   | "keyframes"
@@ -48,11 +50,12 @@ export function ProjectView({
   notify: (message: string, error?: boolean) => void;
   navigate: (route: Route) => void;
 }) {
-  const { detail, error } = useDetail(id);
+  const { detail, error, refresh } = useDetail(id);
   const [tab, setTab] = useState<Tab>("activity");
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
   const [sceneTarget, setSceneTarget] = useState<string | null>(null);
+  const [hookBusy, setHookBusy] = useState(false);
   const [sceneNote, setSceneNote] = useState("");
   const [captionText, setCaptionText] = useState("");
   const lastStatus = useRef("");
@@ -158,6 +161,7 @@ export function ProjectView({
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "activity", label: "Live" },
+    { id: "content", label: "Content" },
     { id: "storyboard", label: "Storyboard" },
     { id: "script", label: "Script" },
     { id: "keyframes", label: "Keyframes" },
@@ -258,6 +262,59 @@ export function ProjectView({
               </div>
               <div className="card-pad">
                 <LogPanel projectId={detail.id} refreshKey={detail.status} />
+              </div>
+            </div>
+          )}
+
+          {tab === "content" && (
+            <div className="stack" style={{ gap: 16 }}>
+              <ContentPlanPanel plan={detail.content_plan} score={detail.content_score} />
+              <div className="card card-pad">
+                <div className="row" style={{ alignItems: "flex-start" }}>
+                  <div>
+                    <div className="card-title">Hook lab</div>
+                    <div className="card-sub">
+                      Render the top hooks as 3-second test clips against the approved first
+                      frame. Use the winner as the cold open before a full render.
+                    </div>
+                  </div>
+                  <div className="spacer" />
+                  <button
+                    className="btn btn-primary btn-sm"
+                    disabled={hookBusy || !detail.storyboard?.scenes?.[0]?.image}
+                    onClick={async () => {
+                      setHookBusy(true);
+                      try {
+                        const result = await api.hookTest(detail.id, 3);
+                        notify(`${result.variants.length} hook clips rendered`);
+                        await refresh();
+                      } catch (error) {
+                        notify(String(error), true);
+                      } finally {
+                        setHookBusy(false);
+                      }
+                    }}
+                  >
+                    {hookBusy ? "Rendering…" : "Render top 3 hooks"}
+                  </button>
+                </div>
+                {!detail.storyboard?.scenes?.[0]?.image ? (
+                  <p className="tiny faint" style={{ marginBottom: 0, marginTop: 12 }}>
+                    Available after keyframes are generated at Gate A.
+                  </p>
+                ) : null}
+                <div className="hook-preview-grid" style={{ marginTop: 14 }}>
+                  {detail.artifacts
+                    .filter((artifact) => artifact.kind === "hook_variant")
+                    .map((artifact) => (
+                      <div className="hook-preview" key={artifact.id}>
+                        <video src={fileUrl(artifact.path)} controls playsInline />
+                        <div className="tiny faint mono" style={{ marginTop: 6 }}>
+                          {artifact.scene_id}
+                        </div>
+                      </div>
+                    ))}
+                </div>
               </div>
             </div>
           )}
@@ -684,6 +741,7 @@ export function ProjectView({
             <div className="sys-row"><span>Duration</span><b>{fmtDuration(storyboard?.total_duration)}</b></div>
             <div className="sys-row"><span>Scenes</span><b>{storyboard?.scenes.length ?? "—"}</b></div>
             <div className="sys-row"><span>Hook score</span><b>{script?.hook_score?.toFixed(1) ?? "—"}</b></div>
+            <div className="sys-row"><span>Content score</span><b>{detail.content_score?.total ?? "—"}</b></div>
             <div className="sys-row"><span>Research</span><b>{detail.brief?.verified ? "sourced" : "unverified"}</b></div>
             <div className="sys-row"><span>Created</span><b>{timeAgo(detail.created_at)}</b></div>
             <div className="sys-row"><span>Production time</span><b>{fmtDuration(productionSeconds)}</b></div>

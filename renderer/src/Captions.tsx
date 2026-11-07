@@ -69,7 +69,8 @@ export const Captions: React.FC<{
   safeArea: { top: number; bottom: number };
   beat: string;
   sceneStart: number;
-}> = ({ words, caption, palette, safeArea, beat, sceneStart }) => {
+  mode?: string;
+}> = ({ words, caption, palette, safeArea, beat, sceneStart, mode = "clean" }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = sceneStart + frame / fps;
@@ -121,7 +122,7 @@ export const Captions: React.FC<{
         alignItems: "flex-start",
       }}
     >
-      {beat ? (
+      {beat && mode !== "clean" ? (
         <div
           style={{
             display: "flex",
@@ -186,24 +187,26 @@ export const Captions: React.FC<{
         ))}
       </div>
 
-      <div
-        style={{
-          marginTop: 14,
-          width: 220,
-          height: 4,
-          backgroundColor: hexToRgba(palette.text, 0.16),
-          borderRadius: 2,
-          overflow: "hidden",
-        }}
-      >
+      {mode !== "clean" ? (
         <div
           style={{
-            width: `${progress * 100}%`,
-            height: "100%",
-            backgroundColor: palette.accent,
+            marginTop: 14,
+            width: 220,
+            height: 4,
+            backgroundColor: hexToRgba(palette.text, 0.16),
+            borderRadius: 2,
+            overflow: "hidden",
           }}
-        />
-      </div>
+        >
+          <div
+            style={{
+              width: `${progress * 100}%`,
+              height: "100%",
+              backgroundColor: palette.accent,
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 };

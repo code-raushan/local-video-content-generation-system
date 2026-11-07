@@ -20,7 +20,7 @@ def _public_dir(project_id: str) -> Path:
 
 def build_props(project: dict[str, Any], storyboard: dict[str, Any],
                 channel: dict[str, Any], mix_wav: Path,
-                loop_image: Path | None = None) -> dict[str, Any]:
+                loop_image: Path | None = None, props_suffix: str = "") -> dict[str, Any]:
     project_id = project["id"]
     public = _public_dir(project_id)
     source_dir = ROOT / "projects" / project["slug"]
@@ -40,6 +40,9 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
             "beat": scene.get("beat", ""),
             "visualType": scene.get("visual_type", "still"),
             "transition": scene.get("transition", "fade"),
+            "shotSize": scene.get("shot_size", "medium"),
+            "cameraMove": scene.get("camera_move", "static"),
+            "patternInterrupt": scene.get("pattern_interrupt", "none"),
             "words": scene.get("words", []),
             "image": None,
             "imageB": None,
@@ -94,14 +97,16 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
         "scenes": scenes,
         "loopImage": loop_prop,
         "safeArea": brand.get("safe_area") or {"top": 220, "bottom": 320},
+        "captionMode": storyboard.get("caption_mode") or
+                       (channel.get("content") or {}).get("caption_mode") or "clean",
         "audio": {"mix": f"projects/{project_id}/audio/mix.wav"},
     }
-    write_json(RENDERER / "props" / f"{project_id}.json", props)
+    write_json(RENDERER / "props" / f"{project_id}{props_suffix}.json", props)
     _ = source_dir
     return props
 
 
-def render(project_id: str, props_path: Path, out: Path) -> Path:
+def render(project_id: str, props_path: Path, out: Path, frames: str | None = None) -> Path:
     binary = RENDERER / "node_modules" / ".bin" / "remotion"
     if not binary.exists():
         raise RuntimeError(
@@ -110,12 +115,15 @@ def render(project_id: str, props_path: Path, out: Path) -> Path:
         )
     out.parent.mkdir(parents=True, exist_ok=True)
     concurrency = int(settings().get("render", {}).get("concurrency", 2))
-    check([
+    args = [
         str(binary), "render", "src/index.ts", "Reel", str(out),
         f"--props={props_path}",
         f"--concurrency={concurrency}",
         "--crf=14",
-    ], timeout=3600, cwd=RENDERER)
+    ]
+    if frames:
+        args.append(f"--frames={frames}")
+    check(args, timeout=3600, cwd=RENDERER)
     return out
 
 

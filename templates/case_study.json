@@ -1,0 +1,33 @@
+{
+  "id": "case_study",
+  "name": "Case study",
+  "description": "A concrete story with a turn: the safe move became expensive, and the quiet adaptation won.",
+  "target_seconds": 30,
+  "max_seconds": 38,
+  "beats": [
+    "hook",
+    "context",
+    "turn",
+    "cost",
+    "insight",
+    "payoff"
+  ],
+  "cut_style": "soft",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "story",
+  "layers": {
+    "ai_video": 0.25,
+    "stills": 0.55,
+    "graphics": 0.2
+  },
+  "music": {
+    "bpm": 86,
+    "energy": 0.3
+  },
+  "content": {
+    "share_trigger": "surprise",
+    "save_trigger": "framework",
+    "comment_prompt": "What would you have done differently?"
+  }
+}

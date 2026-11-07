@@ -79,6 +79,10 @@ class StoryboardScene(BaseModel):
     video_subject: str = ""
     motion_prompt: str = "slow cinematic push in"
     transition: Literal["cut", "fade", "wipe", "zoom"] = "fade"
+    shot_size: str = "medium"
+    camera_move: str = "static"
+    purpose: str = ""
+    pattern_interrupt: str = "none"
     words: list[SceneWord] = Field(default_factory=list)
     image: str | None = None
     image_b: str | None = None
@@ -96,6 +100,7 @@ class Storyboard(BaseModel):
     fps: int = 30
     total_duration: float = 0.0
     hero_safe: bool = False
+    caption_mode: str = "clean"
     scenes: list[StoryboardScene]
     audio: dict[str, Any] = Field(default_factory=dict)
     brand: dict[str, Any] = Field(default_factory=dict)
@@ -116,3 +121,69 @@ class QCReport(BaseModel):
     items: list[QCItem] = Field(default_factory=list)
     metrics: dict[str, Any] = Field(default_factory=dict)
     generated_at: str = ""
+
+
+class HookVariant(BaseModel):
+    text: str
+    spoken: str = ""
+    type: str = "statement"
+    on_screen: str = ""
+    first_frame: str = ""
+    scores: dict[str, float] = Field(default_factory=dict)
+    score: float = 0.0
+    rationale: str = ""
+
+
+class RetentionBeat(BaseModel):
+    at: float
+    purpose: str
+    viewer_question: str = ""
+    new_information: str = ""
+    visual_change: str = ""
+    audio_change: str = ""
+
+
+class ShotPlan(BaseModel):
+    scene_id: str
+    shot_size: str = "medium"
+    camera_move: str = "static"
+    subject: str = ""
+    purpose: str = ""
+    lighting: str = ""
+    pattern_interrupt: str = "none"
+
+
+class ContentPlan(BaseModel):
+    format: str = "contrarian"
+    audience: str = ""
+    promise: str = ""
+    tension: str = ""
+    open_loop: str = ""
+    payoff: str = ""
+    loop_line: str = ""
+    share_trigger: str = ""
+    save_trigger: str = ""
+    comment_prompt: str = ""
+    tone: str = ""
+    hooks: list[HookVariant] = Field(default_factory=list)
+    retention: list[RetentionBeat] = Field(default_factory=list)
+    shots: list[ShotPlan] = Field(default_factory=list)
+    claim_notes: list[str] = Field(default_factory=list)
+    generated_by: str = "local"
+
+
+class ScoreDimension(BaseModel):
+    id: str
+    label: str
+    score: float
+    max_score: float = 10.0
+    note: str = ""
+
+
+class ContentScore(BaseModel):
+    total: int = 0
+    dimensions: list[ScoreDimension] = Field(default_factory=list)
+    issues: list[str] = Field(default_factory=list)
+    fixes: list[str] = Field(default_factory=list)
+    passed: bool = False
+    generated_by: str = "local"

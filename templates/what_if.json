@@ -1,0 +1,33 @@
+{
+  "id": "what_if",
+  "name": "What if",
+  "description": "One clear hypothetical, then an escalation that reveals the real constraint.",
+  "target_seconds": 24,
+  "max_seconds": 30,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
+  "cut_style": "hard",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "question",
+  "layers": {
+    "ai_video": 0.1,
+    "stills": 0.5,
+    "graphics": 0.4
+  },
+  "music": {
+    "bpm": 104,
+    "energy": 0.4
+  },
+  "content": {
+    "share_trigger": "surprise",
+    "save_trigger": "framework",
+    "comment_prompt": "What would you do first?"
+  }
+}

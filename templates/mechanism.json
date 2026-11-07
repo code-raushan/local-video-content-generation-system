@@ -2,12 +2,27 @@
   "id": "mechanism",
   "name": "Mechanism",
   "description": "How something actually works, one layer at a time. Graphics-heavy, fast cuts.",
-  "target_seconds": 32,
-  "max_seconds": 45,
-  "beats": ["hook", "context", "step", "step", "twist", "payoff"],
+  "target_seconds": 26,
+  "max_seconds": 34,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
   "cut_style": "hard",
   "caption_style": "kinetic_bold",
   "hook_style": "question",
-  "layers": { "ai_video": 0.05, "stills": 0.35, "graphics": 0.6 },
-  "music": { "bpm": 104, "energy": 0.4 }
+  "layers": {
+    "ai_video": 0.05,
+    "stills": 0.35,
+    "graphics": 0.6
+  },
+  "music": {
+    "bpm": 104,
+    "energy": 0.4
+  },
+  "caption_mode": "clean"
 }

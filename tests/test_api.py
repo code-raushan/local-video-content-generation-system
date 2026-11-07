@@ -24,6 +24,14 @@ def test_health_and_channels():
         assert health.json()["ok"] is True
         channels = client.get("/api/channels").json()
         assert {c["slug"] for c in channels} >= {"tech-ai", "money"}
+        tech = next(c for c in channels if c["slug"] == "tech-ai")
+        assert "what_if" in {t["id"] for t in tech["templates"]}
+        performance = client.get("/api/performance")
+        assert performance.status_code == 200
+        assert "baseline" in performance.json()
+        calendar = client.get("/api/calendar?channel=tech-ai&days=1")
+        assert calendar.status_code == 200
+        assert len(calendar.json()["ideas"]) == 1
 
 
 def test_create_review_and_revise():

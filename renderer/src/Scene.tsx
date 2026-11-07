@@ -57,9 +57,10 @@ export const SceneView: React.FC<{
   safeArea: { top: number; bottom: number };
   hook: string;
   loopImage?: string | null;
+  captionMode?: string;
   isFirst: boolean;
   isLast: boolean;
-}> = ({ scene, palette, safeArea, hook, loopImage, isFirst, isLast }) => {
+}> = ({ scene, palette, safeArea, hook, loopImage, captionMode = "clean", isFirst, isLast }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const cutFrame = scene.imageB ? Math.round(durationInFrames * 0.52) : durationInFrames;
@@ -68,7 +69,12 @@ export const SceneView: React.FC<{
   const localDuration = showB ? Math.max(1, durationInFrames - cutFrame) : Math.max(1, cutFrame);
   const progress = Math.min(1, localFrame / Math.max(1, localDuration - 1));
 
-  const zoomIn = (scene.index + (showB ? 1 : 0)) % 2 === 0;
+  const move = (scene.cameraMove ?? "").toLowerCase();
+  const zoomIn = move === "push_in"
+    ? true
+    : move === "pull_out"
+      ? false
+      : (scene.index + (showB ? 1 : 0)) % 2 === 0;
   const scale = interpolate(
     progress,
     [0, 1],
@@ -77,6 +83,19 @@ export const SceneView: React.FC<{
   );
   const pan = interpolate(progress, [0, 1], scene.index % 2 ? [-22, 22] : [22, -22]);
   const drift = interpolate(progress, [0, 1], [8, -8]);
+
+  // A small, deliberate punch-in at mid-scene adds a new visual event without
+  // generating another still. Keep it subtle; the cut is the main interrupt.
+  const interrupt = (scene.patternInterrupt ?? "none").toLowerCase();
+  const midpoint = durationInFrames * 0.52;
+  const punch = interrupt === "punch_in"
+    ? interpolate(
+        frame,
+        [midpoint - 5, midpoint, midpoint + 7],
+        [1, 1.045, 1],
+        { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+      )
+    : 1;
 
   let opacity = 1;
   let clipPath: string | undefined;
@@ -135,7 +154,7 @@ export const SceneView: React.FC<{
         backgroundColor: palette.bg,
       }}
     >
-      <AbsoluteFill style={{ transform: `scale(${scale * entrance})` }}>
+      <AbsoluteFill style={{ transform: `scale(${scale * entrance * punch})` }}>
         {scene.clip ? (
           <OffthreadVideo
             muted
@@ -265,6 +284,7 @@ export const SceneView: React.FC<{
           safeArea={safeArea}
           beat={scene.beat}
           sceneStart={scene.start}
+          mode={captionMode}
         />
       </div>
 

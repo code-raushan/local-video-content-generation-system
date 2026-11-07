@@ -2,12 +2,27 @@
   "id": "teardown",
   "name": "Teardown",
   "description": "A company or number, separated into what scales and what doesn't.",
-  "target_seconds": 34,
-  "max_seconds": 45,
-  "beats": ["hook", "context", "step", "step", "twist", "payoff"],
+  "target_seconds": 26,
+  "max_seconds": 34,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
   "cut_style": "soft",
   "caption_style": "kinetic_bold",
   "hook_style": "statement",
-  "layers": { "ai_video": 0.1, "stills": 0.45, "graphics": 0.45 },
-  "music": { "bpm": 92, "energy": 0.32 }
+  "layers": {
+    "ai_video": 0.1,
+    "stills": 0.45,
+    "graphics": 0.45
+  },
+  "music": {
+    "bpm": 92,
+    "energy": 0.32
+  },
+  "caption_mode": "clean"
 }

@@ -1,0 +1,34 @@
+{
+  "id": "three_mistakes",
+  "name": "Three mistakes",
+  "description": "A useful checklist with an argument: three quiet errors and the one fix that matters.",
+  "target_seconds": 24,
+  "max_seconds": 30,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
+  "cut_style": "hard",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "statement",
+  "layers": {
+    "ai_video": 0.05,
+    "stills": 0.4,
+    "graphics": 0.55
+  },
+  "music": {
+    "bpm": 108,
+    "energy": 0.42
+  },
+  "content": {
+    "share_trigger": "utility",
+    "save_trigger": "checklist",
+    "comment_prompt": "Which one are you fixing first?"
+  }
+}

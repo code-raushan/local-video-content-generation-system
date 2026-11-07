@@ -1,0 +1,33 @@
+{
+  "id": "myth_reality",
+  "name": "Myth vs reality",
+  "description": "Take a familiar explanation seriously, then show the constraint it leaves out.",
+  "target_seconds": 24,
+  "max_seconds": 30,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
+  "cut_style": "hard",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "statement",
+  "layers": {
+    "ai_video": 0.05,
+    "stills": 0.55,
+    "graphics": 0.4
+  },
+  "music": {
+    "bpm": 100,
+    "energy": 0.36
+  },
+  "content": {
+    "share_trigger": "identity",
+    "save_trigger": "framework",
+    "comment_prompt": "Which part did you believe too?"
+  }
+}

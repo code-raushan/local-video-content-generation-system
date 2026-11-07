@@ -148,6 +148,9 @@ def chat(messages: list[dict[str, str]], *, model: str | None = None, temperatur
                 return _text_from(data, proto)
             except Exception as exc:  # noqa: BLE001
                 last = exc
+                text = str(exc).lower()
+                if "gousagelimiterror" in text or "usage limit exceeded" in text:
+                    raise
         time.sleep(_retry_delay(last or LLMError("unknown"), attempt))
         temperature = max(0.2, temperature - 0.15)
     raise LLMError(str(last))

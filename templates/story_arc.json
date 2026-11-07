@@ -2,12 +2,27 @@
   "id": "story_arc",
   "name": "Story arc",
   "description": "Setup, turn, cost, insight. The most cinematic format; best with 2 hero clips.",
-  "target_seconds": 38,
-  "max_seconds": 50,
-  "beats": ["hook", "context", "turn", "cost", "insight", "payoff"],
+  "target_seconds": 30,
+  "max_seconds": 40,
+  "beats": [
+    "hook",
+    "context",
+    "turn",
+    "cost",
+    "insight",
+    "payoff"
+  ],
   "cut_style": "soft",
   "caption_style": "kinetic_bold",
   "hook_style": "statement",
-  "layers": { "ai_video": 0.3, "stills": 0.5, "graphics": 0.2 },
-  "music": { "bpm": 84, "energy": 0.3 }
+  "layers": {
+    "ai_video": 0.3,
+    "stills": 0.5,
+    "graphics": 0.2
+  },
+  "music": {
+    "bpm": 84,
+    "energy": 0.3
+  },
+  "caption_mode": "clean"
 }

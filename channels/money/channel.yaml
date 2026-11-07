@@ -17,8 +17,8 @@ banned_angles:
   - predictions without a mechanism
 
 defaults:
-  template_pool: [mechanism, contrarian, teardown, story_arc]
-  target_seconds: 32
+  template_pool: [mechanism, myth_reality, case_study, contrarian, teardown, before_after]
+  target_seconds: 26
   sfx_style: minimal
   hero_shots: 1
   cta: Follow for the parts the statements skip.
@@ -30,6 +30,20 @@ autonomy:
   gate_a: required
   gate_b: required
   auto_publish: false
+
+content:
+  series_name: The Margin
+  cold_open: "Follow the money, not the narrative."
+  sign_off: "Follow for the parts the statements skip."
+  recurring_device: wide empty financial architecture
+  caption_mode: clean
+  duration_policy: standard
+  format_rotation:
+    mechanism: 0.30
+    myth_reality: 0.20
+    case_study: 0.20
+    contrarian: 0.15
+    before_after: 0.15
 
 cadence:
   per_night: 2

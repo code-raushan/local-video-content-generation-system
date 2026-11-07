@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import automation, db, ideas, models, notify, pipeline
+from . import automation, db, hooks, ideas, models, notify, performance, pipeline
 from .config import (
     ROOT,
     WEB_DIST,
@@ -82,6 +82,7 @@ class NewProject(BaseModel):
     idea: str
     template: str | None = None
     options: dict[str, Any] = {}
+    start: bool = True
 
 
 class Approval(BaseModel):
@@ -97,6 +98,22 @@ class Revision(BaseModel):
 
 class SettingsPatch(BaseModel):
     data: dict[str, Any]
+
+
+class PerformanceIn(BaseModel):
+    project_id: str
+    platform: str = "instagram"
+    posted_at: str = ""
+    views: int = 0
+    three_sec_views: int = 0
+    watch_seconds: float = 0.0
+    avg_watch_pct: float = 0.0
+    likes: int = 0
+    comments: int = 0
+    shares: int = 0
+    saves: int = 0
+    follows: int = 0
+    notes: str = ""
 
 
 @app.get("/api/health")
@@ -125,6 +142,29 @@ def health() -> dict[str, Any]:
 @app.get("/api/telemetry")
 def telemetry() -> dict[str, Any]:
     return pipeline.telemetry()
+
+
+@app.get("/api/performance")
+def performance_overview() -> dict[str, Any]:
+    return {
+        "rows": performance.list_rows(),
+        "baseline": performance.baseline(),
+        "learn": performance.learn(),
+    }
+
+
+@app.post("/api/performance")
+def add_performance(body: PerformanceIn) -> dict[str, Any]:
+    try:
+        return performance.add(
+            body.project_id, platform=body.platform, posted_at=body.posted_at,
+            views=body.views, three_sec_views=body.three_sec_views,
+            watch_seconds=body.watch_seconds, avg_watch_pct=body.avg_watch_pct,
+            likes=body.likes, comments=body.comments, shares=body.shares,
+            saves=body.saves, follows=body.follows, notes=body.notes,
+        )
+    except KeyError:
+        raise HTTPException(404, "unknown project") from None
 
 
 @app.get("/api/models")
@@ -158,8 +198,11 @@ def channels() -> list[dict[str, Any]]:
             "templates": [
                 {"id": key, "name": value.get("name", key), "description": value.get("description", "")}
                 for key, value in (channel.get("templates") or {}).items()
+                if not (channel.get("defaults", {}).get("template_pool"))
+                or key in channel["defaults"]["template_pool"]
             ],
             "defaults": channel.get("defaults"),
+            "content": channel.get("content"),
             "autonomy": channel.get("autonomy"),
             "error": channel.get("error"),
         })
@@ -172,6 +215,15 @@ def channel_detail(slug: str) -> dict[str, Any]:
         return load_channel(slug)
     except FileNotFoundError:
         raise HTTPException(404, "unknown channel") from None
+
+
+@app.get("/api/calendar")
+def calendar(channel: str, days: int = 7) -> dict[str, Any]:
+    try:
+        load_channel(channel)
+    except FileNotFoundError:
+        raise HTTPException(404, "unknown channel") from None
+    return {"channel": channel, "ideas": ideas.generate(channel, max(1, min(days, 14)))}
 
 
 @app.get("/api/ideas")
@@ -231,7 +283,8 @@ def create_project(body: NewProject) -> dict[str, Any]:
     if not body.idea.strip():
         raise HTTPException(400, "idea is required")
     project = pipeline.create_project(body.channel, body.idea, body.template, body.options)
-    pipeline.RUNNER.enqueue(project["id"])
+    if body.start:
+        pipeline.RUNNER.enqueue(project["id"])
     return pipeline.project_status(project["id"])
 
 
@@ -246,6 +299,8 @@ def project_detail(project_id: str) -> dict[str, Any]:
     payload["review"] = read_json(directory / "review.json")
     payload["brief"] = read_json(directory / "brief.json")
     payload["script"] = read_json(directory / "script.json")
+    payload["content_plan"] = read_json(directory / "content_plan.json")
+    payload["content_score"] = read_json(directory / "content_score.json")
     payload["storyboard"] = read_json(directory / "storyboard.json")
     payload["chapters"] = [
         {"stage": stage, "label": label, "order": i}
@@ -279,6 +334,18 @@ def revise(project_id: str, body: Revision) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(400, str(exc)) from exc
     return pipeline.project_status(project["id"])
+
+
+@app.post("/api/projects/{project_id}/hook-test")
+def hook_test(project_id: str, limit: int = 3) -> dict[str, Any]:
+    try:
+        return hooks.render_variants(project_id, limit=limit)
+    except KeyError:
+        raise HTTPException(404, "unknown project") from None
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(500, f"hook render failed: {exc}") from exc
 
 
 @app.post("/api/projects/{project_id}/resume")

@@ -24,7 +24,7 @@ from .config import (
     rel,
     settings,
 )
-from .schemas import Brief, QCReport, Script, Storyboard
+from .schemas import Brief, ContentPlan, QCReport, Script, Storyboard
 from .util import (
     available_ram_gb,
     check,
@@ -168,16 +168,31 @@ def stage_research(ctx: Ctx) -> None:
 
 
 def stage_script(ctx: Ctx) -> None:
-    ctx.report(0.05, "Drafting script")
+    ctx.report(0.05, "Planning the reel")
     brief = Brief.model_validate(ctx.data("brief.json"))
-    script = writer.write_script(brief, ctx.channel, ctx.template, ctx.options)
+    plan = writer.plan_content(brief, ctx.channel, ctx.template, ctx.options)
+    ctx.write("content_plan.json", plan.model_dump())
+    ctx.artifact("content_plan", ctx.dir / "content_plan.json")
+
+    ctx.report(0.25, "Drafting script")
+    script = writer.write_script(brief, ctx.channel, ctx.template, ctx.options, plan=plan)
     ctx.write("script.json", script.model_dump())
     ctx.artifact("script", ctx.dir / "script.json")
+
+    ctx.report(0.75, "Scoring content")
+    content_score = writer.score_content(script, plan, brief, ctx.channel, ctx.options)
+    ctx.write("content_score.json", content_score.model_dump())
+    ctx.artifact("content_score", ctx.dir / "content_score.json")
+
     db.execute(
         "UPDATE projects SET title=?, updated_at=? WHERE id=?",
         (script.title[:120], db.now(), ctx.project["id"]),
     )
-    ctx.report(1.0, f"{len(script.scenes)} scenes · hook {script.hook_score}/5", force=True)
+    ctx.report(
+        1.0,
+        f"{len(script.scenes)} scenes · hook {script.hook_score}/5 · content {content_score.total}/100",
+        force=True,
+    )
 
 
 def stage_voice(ctx: Ctx) -> None:
@@ -255,8 +270,19 @@ def stage_storyboard(ctx: Ctx) -> None:
     motion_backend = settings()["backends"].get("motion", "none")
     hero_safe = bool(ctx.options.get("hero_safe"))
     safe_hero_motifs = _safe_hero_motifs(ctx.channel) if hero_safe else []
+    caption_mode = (
+        (ctx.channel.get("content") or {}).get("caption_mode")
+        or ctx.template.get("caption_mode")
+        or "clean"
+    )
+    try:
+        content_plan = ContentPlan.model_validate(ctx.data("content_plan.json") or {})
+    except Exception:  # noqa: BLE001
+        content_plan = None
+    shot_plan = list(content_plan.shots) if content_plan else []
 
     scenes = []
+    previous_shot_size = ""
     default_heroes = int(
         ctx.options.get("hero_shots", (ctx.channel.get("defaults") or {}).get("hero_shots", 1))
     )
@@ -273,6 +299,15 @@ def stage_storyboard(ctx: Ctx) -> None:
         transition = "zoom" if visual_type == "ai_video" or i == 0 else "fade"
         if ctx.template.get("cut_style") == "hard":
             transition = "cut" if i else "zoom"
+
+        planned = shot_plan[i] if i < len(shot_plan) else None
+        shot_size = (planned.shot_size if planned else "medium").lower()
+        if shot_size == previous_shot_size:
+            shot_size = "wide" if shot_size != "wide" else "medium"
+        previous_shot_size = shot_size
+        camera_move = (planned.camera_move if planned else "static").lower()
+        pattern_interrupt = (planned.pattern_interrupt if planned else "none").lower()
+        shot_purpose = (planned.purpose if planned else scene.beat) or scene.beat
 
         # Hero-safe reels keep the approved still in wide architecture/landscape
         # territory: no people, hands, faces, or macro body-part shots. If the
@@ -313,6 +348,10 @@ def stage_storyboard(ctx: Ctx) -> None:
             "video_subject": video_motif or visual,
             "motion_prompt": scene.motion_prompt,
             "transition": transition,
+            "shot_size": shot_size,
+            "camera_move": camera_move,
+            "purpose": shot_purpose,
+            "pattern_interrupt": pattern_interrupt,
             "words": words[i] if i < len(words) else [],
             "image": None,
             "image_b": None,
@@ -329,6 +368,7 @@ def stage_storyboard(ctx: Ctx) -> None:
         "fps": settings()["render"]["fps"],
         "total_duration": round(scenes[-1]["start"] + scenes[-1]["duration"], 3),
         "hero_safe": hero_safe,
+        "caption_mode": caption_mode,
         "scenes": scenes,
         "audio": {
             "narration": rel(ctx.dir / "audio/narration.wav"),

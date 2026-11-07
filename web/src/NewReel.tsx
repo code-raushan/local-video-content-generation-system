@@ -21,7 +21,7 @@ export function NewReel({
   const [channelSlug, setChannelSlug] = useState(channels[0]?.slug ?? "");
   const [idea, setIdea] = useState("");
   const [template, setTemplate] = useState("");
-  const [seconds, setSeconds] = useState(28);
+  const [seconds, setSeconds] = useState(channels[0]?.defaults?.target_seconds ?? 24);
   const [heroShotCount, setHeroShotCount] = useState(1);
   const [heroSafe, setHeroSafe] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,6 +83,7 @@ export function NewReel({
                   onClick={() => {
                     setChannelSlug(item.slug);
                     setTemplate("");
+                    setSeconds(item.defaults?.target_seconds ?? 24);
                   }}
                 >
                   <div className="channel-name">
@@ -144,8 +145,14 @@ export function NewReel({
                   >
                     <div className="hook-score">{item.score.toFixed(0)}</div>
                     <div>
+                      <div className="row" style={{ alignItems: "center", gap: 8 }}>
                       <div className="template-name">{item.title}</div>
+                      {item.format ? <span className="pill neutral">{item.format}</span> : null}
+                    </div>
                       <div className="template-desc">{item.angle}</div>
+                      {item.promise ? (
+                        <div className="tiny faint" style={{ marginTop: 4 }}>{item.promise}</div>
+                      ) : null}
                       <div className="tiny" style={{ color: "var(--accent)", marginTop: 5 }}>
                         {item.hook}
                       </div>
@@ -190,7 +197,7 @@ export function NewReel({
             <div className="divider" />
             <div className="row wrap">
               <span className="tiny faint">Target length</span>
-              {[22, 28, 35, 45].map((value) => (
+              {[18, 22, 26, 32].map((value) => (
                 <button
                   key={value}
                   className="chip"
@@ -261,9 +268,11 @@ export function NewReel({
             <div className="stack" style={{ marginTop: 14, gap: 11 }}>
               {[
                 ["Research", "Sourced claims, or a clearly marked unverified brief"],
-                ["Script", "Hook variants, structure, scene narration"],
+                ["Content plan", "Promise, hook variants, retention map, shot plan"],
+                ["Script", "Structure, scene narration, loop line"],
                 ["Voice + timing", "Narration drives every duration"],
                 ["Keyframes", "One visual per scene, on-brand"],
+                ["Hook lab", "Top hooks as 3-second test clips"],
                 ["Review A", "You approve the story before spend"],
                 ["Motion + sound", "Camera moves, score, sound design"],
                 ["Edit", "Remotion composition at 1080×1920"],

@@ -4,6 +4,8 @@ import { Dashboard } from "./Dashboard";
 import { NewReel } from "./NewReel";
 import { ProjectView } from "./ProjectView";
 import { Settings } from "./Settings";
+import { Performance } from "./Performance";
+import { Calendar } from "./Calendar";
 import { Toast, useRoute } from "./components";
 
 export function App() {
@@ -79,6 +81,18 @@ export function App() {
             {active.length > 0 && <span className="nav-count">{active.length}</span>}
           </div>
           <div
+            className={`nav-item ${route.name === "calendar" ? "active" : ""}`}
+            onClick={() => navigate({ name: "calendar" })}
+          >
+            <span className="nav-dot" /> Calendar
+          </div>
+          <div
+            className={`nav-item ${route.name === "performance" ? "active" : ""}`}
+            onClick={() => navigate({ name: "performance" })}
+          >
+            <span className="nav-dot" /> Performance
+          </div>
+          <div
             className={`nav-item ${route.name === "settings" ? "active" : ""}`}
             onClick={() => navigate({ name: "settings" })}
           >
@@ -143,6 +157,10 @@ export function App() {
                         ? "Queue"
                         : route.name === "settings"
                           ? "Settings"
+                          : route.name === "performance"
+                            ? "Performance"
+                            : route.name === "calendar"
+                              ? "Calendar"
                           : route.name === "channel"
                           ? route.slug
                           : ""}
@@ -192,6 +210,13 @@ export function App() {
           <ProjectView id={route.id} notify={notify} navigate={navigate} />
         )}
         {route.name === "settings" && <Settings notify={notify} />}
+        {route.name === "performance" && <Performance notify={notify} />}
+        {route.name === "calendar" && (
+          <Calendar
+            notify={notify}
+            onCreated={(project) => navigate({ name: "project", id: project.id })}
+          />
+        )}
         {(route.name === "review" || route.name === "queue") && (
           <Dashboard
             projects={route.name === "review" ? review : active}
@@ -236,6 +261,9 @@ export function App() {
         </button>
         <button className={route.name === "queue" ? "active" : ""} onClick={() => navigate({ name: "queue" })}>
           Queue
+        </button>
+        <button className={route.name === "performance" ? "active" : ""} onClick={() => navigate({ name: "performance" })}>
+          Metrics
         </button>
         <button className={route.name === "settings" ? "active" : ""} onClick={() => navigate({ name: "settings" })}>
           Settings

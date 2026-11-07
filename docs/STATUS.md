@@ -99,6 +99,8 @@ only video backend.
 - Telemetry: 117 completed stage jobs, exposed via `studio stats` / `/api/telemetry`.
 - Nightly automation is **off by default**; the scheduled script exits unless enabled.
 - Model installation is exposed in Settings → Models; installed models report Ready.
+- Content layer: `content_plan.json`, content score, 12 formats, hook lab and
+  performance import are implemented; see `docs/CONTENT_SYSTEM.md`.
 
 ## Screenshots
 
@@ -118,6 +120,8 @@ only video backend.
 - `docs/screenshots/reel-review.jpg` — latest review-bottleneck hook frame
 - `docs/screenshots/settings.jpg` — enterprise Settings: automation, models, timings
 - `docs/screenshots/project-timing.jpg` — per-stage timers and production time
+- `docs/screenshots/content-plan.jpg` — content plan, score, hook lab and shot plan
+- `docs/screenshots/performance.jpg` — performance import baseline
 
 ## What is still open
 

@@ -1,0 +1,31 @@
+{
+  "id": "loop_essay",
+  "name": "Loop essay",
+  "description": "One idea, 15 seconds, built so the last frame and line restart the first.",
+  "target_seconds": 15,
+  "max_seconds": 20,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "payoff"
+  ],
+  "cut_style": "hard",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "statement",
+  "layers": {
+    "ai_video": 0.1,
+    "stills": 0.6,
+    "graphics": 0.3
+  },
+  "music": {
+    "bpm": 100,
+    "energy": 0.38
+  },
+  "content": {
+    "share_trigger": "emotion",
+    "save_trigger": "framework",
+    "comment_prompt": "What did this make you notice?"
+  }
+}

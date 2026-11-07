@@ -504,3 +504,218 @@ textarea::placeholder, input::placeholder { color: var(--faint); }
 @media (max-width: 1080px) {
   .settings-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------- content plan */
+
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.content-cell {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 12px 13px;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.content-cell-value {
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.content-score {
+  border-radius: 12px;
+  padding: 10px 16px;
+  text-align: right;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  min-width: 104px;
+}
+.content-score.good { border-color: rgba(74, 222, 128, 0.35); }
+.content-score.warn { border-color: rgba(242, 193, 78, 0.35); }
+.content-score.bad { border-color: rgba(255, 92, 92, 0.35); }
+.content-score-value {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.content-score.good .content-score-value { color: var(--good); }
+.content-score.warn .content-score-value { color: var(--warn); }
+.content-score.bad .content-score-value { color: var(--bad); }
+.content-score-label {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--faint);
+  margin-top: 6px;
+}
+
+.dimension-list { display: flex; flex-direction: column; gap: 11px; }
+.dimension-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.dimension-track {
+  height: 6px;
+  background: var(--panel-3);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.dimension-fill { height: 100%; border-radius: 99px; }
+.dimension-fill.good { background: var(--good); }
+.dimension-fill.warn { background: var(--warn); }
+.dimension-fill.bad { background: var(--bad); }
+
+.content-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.content-notes ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.content-notes li { margin-bottom: 4px; }
+
+.content-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.content-hooks-list {
+  max-height: 430px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.content-hook {
+  display: flex;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  border-radius: 9px;
+}
+.content-hook.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+.content-timeline { display: flex; flex-direction: column; }
+.timeline-row {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.timeline-row:last-child { border-bottom: 0; }
+.timeline-time {
+  width: 44px;
+  flex: none;
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 10px;
+  color: var(--faint);
+  padding-top: 2px;
+}
+.timeline-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--accent); margin-top: 5px;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.shot-head, .shot-row { grid-template-columns: .9fr .55fr .7fr 1.2fr .7fr; }
+
+@media (max-width: 900px) {
+  .content-grid { grid-template-columns: 1fr; }
+  .content-two { grid-template-columns: 1fr; }
+  .content-notes { grid-template-columns: 1fr; }
+  .shot-head, .shot-row { grid-template-columns: 1fr .6fr .8fr; }
+  .shot-head span:nth-child(n+4), .shot-row span:nth-child(n+4) { display: none; }
+}
+
+.hook-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.hook-preview {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #000;
+  overflow: hidden;
+}
+.hook-preview video { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; display: block; }
+.hook-preview .tiny { padding: 0 8px 8px; }
+
+@media (max-width: 900px) {
+  .hook-preview-grid { grid-template-columns: 1fr; }
+}
+
+.perf-head, .perf-row { grid-template-columns: 1.4fr .6fr .8fr .8fr .8fr .8fr; }
+.perf-post-head, .perf-post-row { grid-template-columns: .75fr 1.8fr .75fr .75fr .6fr .6fr .7fr; }
+@media (max-width: 900px) {
+  .perf-head, .perf-row { grid-template-columns: 1.2fr .6fr .8fr; }
+  .perf-head span:nth-child(n+4), .perf-row span:nth-child(n+4) { display: none; }
+  .perf-post-head, .perf-post-row { grid-template-columns: .8fr 1.6fr .7fr; }
+  .perf-post-head span:nth-child(n+4), .perf-post-row span:nth-child(n+4) { display: none; }
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+.calendar-card h3 {
+  font-size: 16px;
+  line-height: 1.25;
+  margin: 12px 0 7px;
+  letter-spacing: -0.2px;
+}
+.calendar-card .page-sub {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.calendar-day {
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  color: var(--faint);
+}
+.calendar-hook {
+  margin-top: 12px;
+  padding: 10px 11px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 7px 7px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.perf-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.perf-form label { display: flex; flex-direction: column; gap: 5px; }
+.perf-form label span { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); }
+.perf-form input, .perf-form select {
+  border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text);
+  border-radius: 7px; padding: 8px 9px; font-size: 12.5px; min-width: 0;
+}
+@media (max-width: 900px) {
+  .perf-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

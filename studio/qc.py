@@ -58,6 +58,16 @@ def _loop_ssim(video: Path) -> float | None:
         return float(match.group(1)) if match else None
 
 
+def _hook_luma(video: Path) -> float | None:
+    """Mean luminance of the first visible frame. Dark hooks lose the scroll."""
+    result = run([
+        "ffmpeg", "-hide_banner", "-nostats", "-ss", "0.15", "-i", str(video),
+        "-frames:v", "1", "-vf", "signalstats,metadata=print", "-f", "null", "-",
+    ], timeout=60)
+    match = re.search(r"lavfi\.signalstats\.YAVG=([0-9.]+)", result.stdout + result.stderr)
+    return float(match.group(1)) if match else None
+
+
 def _scene_sharpness(video: Path, scenes: list[dict[str, Any]]) -> dict[str, float]:
     from PIL import Image, ImageFilter
 
@@ -318,6 +328,15 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
         add("codec", "H.264 + AAC", "fail",
             f"{video_stream.get('codec_name')} + {audio_stream.get('codec_name')}")
 
+    hook_luma = _hook_luma(video)
+    if hook_luma is not None:
+        metrics["hook_luma"] = round(hook_luma, 1)
+        if hook_luma < 28:
+            add("hook_light", "Hook is bright enough", "warn",
+                f"first frame luminance {hook_luma:.0f}/255", f"{hook_luma:.0f}")
+        else:
+            add("hook_light", "Hook is bright enough", "pass", value=f"{hook_luma:.0f}/255")
+
     blacks = _black_segments(video)
     bad_blacks = [b for b in blacks if b > 0.35]
     if bad_blacks:
@@ -371,6 +390,25 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
     else:
         add("captions", "Captions on every scene", "pass",
             value=f"{len(scenes)} scenes")
+
+    dense = [s["id"] for s in scenes if len(str(s.get("caption", "")).split()) > 4]
+    if dense:
+        add("caption_length", "Captions stay short", "warn",
+            f"{len(dense)} over 4 words: {', '.join(dense[:3])}")
+    else:
+        add("caption_length", "Captions stay short", "pass")
+
+    interrupts = [
+        s for s in scenes
+        if str(s.get("pattern_interrupt") or "none").lower() not in ("none", "cut", "")
+    ]
+    long_scenes = [s for s in scenes if float(s.get("duration", 0)) > 4.0]
+    if long_scenes and not interrupts:
+        add("pattern_interrupts", "Visual events every few seconds", "warn",
+            "long scenes without a punch-in or insert")
+    elif interrupts:
+        add("pattern_interrupts", "Visual events every few seconds", "pass",
+            value=f"{len(interrupts)} interrupts")
 
     overlap, overlap_offenders = _caption_overlap(scenes)
     metrics["caption_overlap_s"] = overlap

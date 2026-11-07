@@ -218,9 +218,17 @@ def cmd_batch(args: argparse.Namespace) -> int:
     options = {"target_seconds": args.seconds} if args.seconds else {}
     if args.hero_safe:
         options["hero_safe"] = True
-    for item in proposals[:count]:
+    pool = (channel.get("defaults") or {}).get("template_pool") or []
+    previous_template = ""
+    for index, item in enumerate(proposals[:count]):
+        template = args.template or item.get("format") or (pool[index % len(pool)] if pool else None)
+        if pool and template not in pool:
+            template = pool[index % len(pool)]
+        if len(pool) > 1 and template == previous_template:
+            template = pool[(pool.index(template) + 1) % len(pool)]
+        previous_template = template or ""
         project = pipeline.create_project(
-            args.channel, item["title"], args.template, options,
+            args.channel, item["title"], template, options,
         )
         if args.queue:
             db.execute("UPDATE projects SET status='queued', updated_at=? WHERE id=?",
@@ -229,6 +237,26 @@ def cmd_batch(args: argparse.Namespace) -> int:
         print(f"{GREEN}✓{RESET} {project['id']}  {DIM}{project['template']}{RESET}  {item['title']}")
     print(f"\n{len(made)} projects created"
           + (" — queued for `studio serve` / `studio daemon`" if args.queue else ""))
+    return 0
+
+
+def cmd_calendar(args: argparse.Namespace) -> int:
+    from . import ideas
+
+    db.init_db(); db.sync_channels()
+    channel = load_channel(args.channel)
+    proposals = ideas.generate(args.channel, args.days)
+    print(f"\n{BOLD}{channel.get('name', args.channel)} · next {len(proposals)} reels{RESET}\n")
+    for index, item in enumerate(proposals, start=1):
+        fmt = item.get("format") or "—"
+        print(f"{index:>2}. {BOLD}{item['title']}{RESET}  {DIM}[{fmt}]{RESET}")
+        if item.get("hook"):
+            print(f"    hook: {item['hook']}")
+        if item.get("promise"):
+            print(f"    promise: {item['promise']}")
+        if item.get("tension"):
+            print(f"    tension: {item['tension']}")
+        print()
     return 0
 
 
@@ -380,6 +408,53 @@ def cmd_stats(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_perf(args: argparse.Namespace) -> int:
+    from . import performance
+
+    db.init_db()
+    if args.action == "import":
+        if not args.path:
+            print(bad("usage: studio perf import <csv>")); return 1
+        result = performance.import_csv(Path(args.path))
+        print(ok(f"imported {result['imported']} rows") if result["ok"] else bad("import had errors"))
+        for error in result["errors"]:
+            print(f"  {DIM}{error}{RESET}")
+        return 0 if result["ok"] else 1
+    if args.action == "baseline":
+        result = performance.baseline()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.action == "learn":
+        result = performance.learn()
+        if args.json:
+            print(json.dumps(result, indent=2)); return 0
+        print(f"\n{BOLD}Performance learning{RESET} · {result['total_posts']} posts\n")
+        for dimension, groups in (result.get("groups") or {}).items():
+            if not groups:
+                continue
+            print(f"{BOLD}{dimension}{RESET}")
+            for group in groups[:8]:
+                print(f"  {group['value']:<22} n={group['n']:<3} "+
+                      f"3s={group['three_sec_rate']:.1f}% "+
+                      f"watch={group['avg_watch_pct']:.1f}% "+
+                      f"shares/1k={group['share_rate']:.1f}")
+            print()
+        return 0
+    rows = performance.list_rows()
+    if args.json:
+        print(json.dumps(rows, indent=2)); return 0
+    if not rows:
+        print(warn("no performance rows yet; import a CSV with `studio perf import <csv>`"))
+        return 0
+    print(f"\n{BOLD}Performance{RESET} · {len(rows)} rows\n")
+    for row in rows[:30]:
+        print(f"  {row['posted_at'][:10]:<11} {row['platform']:<10} "+
+              f"{row['title'][:42]:<44} {row['views']:>7} views  "+
+              f"3s {row['three_sec_rate']:>5.1f}%  "+
+              f"shares/1k {row['share_rate']:>5.1f}")
+    return 0
+
+
 def cmd_channel(args: argparse.Namespace) -> int:
     if args.action == "list":
         for channel in list_channels():
@@ -431,6 +506,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_ideas)
 
+    p = sub.add_parser("calendar", help="plan a week of reels without rendering")
+    p.add_argument("--channel", required=True)
+    p.add_argument("--days", type=int, default=7)
+    p.set_defaults(func=cmd_calendar)
+
     p = sub.add_parser("new", help="create a project")
     p.add_argument("--channel", required=True)
     p.add_argument("--idea", required=True)
@@ -450,6 +530,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("stats", help="show stage timing telemetry")
     p.set_defaults(func=cmd_stats)
+
+    p = sub.add_parser("perf", help="import and learn from platform performance")
+    p.add_argument("action", nargs="?", default="list", choices=["list", "import", "learn", "baseline"])
+    p.add_argument("path", nargs="?")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=cmd_perf)
 
     p = sub.add_parser("status", help="show projects")
     p.add_argument("project", nargs="?")

@@ -68,6 +68,7 @@ export const Reel: React.FC<ReelProps> = (props) => {
               safeArea={props.safeArea}
               hook={props.hook}
               loopImage={props.loopImage ?? null}
+              captionMode={props.captionMode ?? "clean"}
               isFirst={scene.index === 0}
               isLast={scene.index === props.scenes.length - 1}
             />
@@ -75,7 +76,7 @@ export const Reel: React.FC<ReelProps> = (props) => {
         );
       })}
 
-      <ProgressBar accent={props.palette.accent} />
+      {props.captionMode !== "clean" ? <ProgressBar accent={props.palette.accent} /> : null}
     </AbsoluteFill>
   );
 };

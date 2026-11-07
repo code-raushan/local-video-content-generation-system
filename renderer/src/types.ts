@@ -13,6 +13,9 @@ export type Scene = {
   imageB?: string | null;
   clip?: string | null;
   transition: "cut" | "fade" | "wipe" | "zoom";
+  shotSize?: "wide" | "medium" | "close" | "macro" | string;
+  cameraMove?: string;
+  patternInterrupt?: string;
   words: Word[];
 };
 
@@ -38,6 +41,7 @@ export type ReelProps = {
   palette: Palette;
   scenes: Scene[];
   loopImage?: string | null;
+  captionMode?: "clean" | "editorial" | string;
   safeArea: { top: number; bottom: number };
   audio: { mix?: string | null };
 };
@@ -60,6 +64,7 @@ export const defaultProps: ReelProps = {
     accent2: "#F2C14E",
     line: "#23262D",
   },
+  captionMode: "clean",
   scenes: [
     {
       id: "scene_01",
@@ -73,6 +78,9 @@ export const defaultProps: ReelProps = {
       image: null,
       clip: null,
       transition: "fade",
+      shotSize: "wide",
+      cameraMove: "push_in",
+      patternInterrupt: "none",
       words: [
         { word: "A", start: 0, end: 0.2 },
         { word: "short", start: 0.2, end: 0.6 },

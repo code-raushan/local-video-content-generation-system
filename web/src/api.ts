@@ -40,6 +40,10 @@ export type Scene = {
   image_prompt: string;
   motion_prompt: string;
   transition: string;
+  shot_size?: string;
+  camera_move?: string;
+  purpose?: string;
+  pattern_interrupt?: string;
   words: { word: string; start: number; end: number }[];
   image?: string | null;
   thumb?: string | null;
@@ -53,6 +57,7 @@ export type Storyboard = {
   width: number;
   height: number;
   fps: number;
+  caption_mode?: string;
   scenes: Scene[];
   brand?: { safe_area?: { top: number; bottom: number }; palette?: Record<string, string> };
   template?: string;
@@ -78,6 +83,73 @@ export type Script = {
   estimated_seconds: number;
   generated_by: string;
   scenes: ScriptScene[];
+};
+
+
+export type HookVariant = {
+  text: string;
+  spoken: string;
+  type: string;
+  on_screen: string;
+  first_frame: string;
+  scores: Record<string, number>;
+  score: number;
+  rationale: string;
+};
+
+export type RetentionBeat = {
+  at: number;
+  purpose: string;
+  viewer_question: string;
+  new_information: string;
+  visual_change: string;
+  audio_change: string;
+};
+
+export type ShotPlan = {
+  scene_id: string;
+  shot_size: string;
+  camera_move: string;
+  subject: string;
+  purpose: string;
+  lighting: string;
+  pattern_interrupt: string;
+};
+
+export type ContentPlan = {
+  format: string;
+  audience: string;
+  promise: string;
+  tension: string;
+  open_loop: string;
+  payoff: string;
+  loop_line: string;
+  share_trigger: string;
+  save_trigger: string;
+  comment_prompt: string;
+  tone: string;
+  hooks: HookVariant[];
+  retention: RetentionBeat[];
+  shots: ShotPlan[];
+  claim_notes: string[];
+  generated_by: string;
+};
+
+export type ScoreDimension = {
+  id: string;
+  label: string;
+  score: number;
+  max_score: number;
+  note: string;
+};
+
+export type ContentScore = {
+  total: number;
+  dimensions: ScoreDimension[];
+  issues: string[];
+  fixes: string[];
+  passed: boolean;
+  generated_by: string;
 };
 
 export type Brief = {
@@ -133,6 +205,8 @@ export type ProjectDetail = Project & {
   latest_version?: { n: number; script: Script; storyboard: Storyboard } | null;
   brief: Brief | null;
   script: Script | null;
+  content_plan: ContentPlan | null;
+  content_score: ContentScore | null;
   storyboard: Storyboard | null;
   qc: QCReport | null;
   review?: { model?: string; verdict?: string; summary?: string; issues?: {at?: string; severity?: string; issue?: string; fix?: string}[]; top_fixes?: string[]; error?: string } | null;
@@ -143,6 +217,9 @@ export type Idea = {
   title: string;
   angle: string;
   hook: string;
+  promise?: string;
+  tension?: string;
+  hook_type?: string;
   why_it_works: string;
   score: number;
   format: string;
@@ -159,8 +236,51 @@ export type Channel = {
   handle?: string;
   templates: { id: string; name: string; description: string }[];
   defaults?: { target_seconds?: number; template_pool?: string[] };
+  content?: Record<string, unknown>;
   autonomy?: Record<string, unknown>;
   error?: string;
+};
+
+
+export type PerformanceRow = {
+  id: number;
+  project_id: string;
+  title: string;
+  channel: string;
+  template: string;
+  platform: string;
+  posted_at: string;
+  views: number;
+  three_sec_views: number;
+  watch_seconds: number;
+  avg_watch_pct: number;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  follows: number;
+  notes: string;
+  three_sec_rate: number;
+  share_rate: number;
+  save_rate: number;
+  follow_rate: number;
+};
+
+export type PerformanceGroup = {
+  value: string;
+  n: number;
+  views_median: number;
+  three_sec_rate: number;
+  avg_watch_pct: number;
+  share_rate: number;
+  save_rate: number;
+  follow_rate: number;
+};
+
+export type PerformanceOverview = {
+  rows: PerformanceRow[];
+  baseline: { posts: number; needs_baseline: boolean; hint?: string; summary?: Record<string, number> };
+  learn: { total_posts: number; groups: Record<string, PerformanceGroup[]> };
 };
 
 export type Health = {
@@ -248,6 +368,8 @@ export const api = {
   projects: () => req<Project[]>("/projects?limit=60"),
   ideas: (channel: string, n = 6) =>
     req<{ ideas: Idea[] }>(`/ideas?channel=${encodeURIComponent(channel)}&n=${n}`),
+  calendar: (channel: string, days = 7) =>
+    req<{ channel: string; ideas: Idea[] }>(`/calendar?channel=${encodeURIComponent(channel)}&days=${days}`),
   project: (id: string) => req<ProjectDetail>(`/projects/${id}`),
   events: (id: string, after: number) =>
     req<{ events: StudioEvent[]; last: number }>(`/projects/${id}/events?after=${after}`),
@@ -256,6 +378,7 @@ export const api = {
     idea: string;
     template?: string;
     options?: Record<string, unknown>;
+    start?: boolean;
   }) => req<ProjectDetail>("/projects", { method: "POST", body: JSON.stringify(body) }),
   approve: (id: string, gate: string, decision: string, feedback: string) =>
     req<ProjectDetail>(`/projects/${id}/approve`, {
@@ -272,6 +395,11 @@ export const api = {
   pause: () => req<{ paused: boolean }>("/system/pause", { method: "POST" }),
   unpause: () => req<{ paused: boolean }>("/system/resume", { method: "POST" }),
   deleteProject: (id: string) => req<{ ok: boolean }>(`/projects/${id}`, { method: "DELETE" }),
+  hookTest: (id: string, limit = 3) =>
+    req<{ ok: boolean; variants: { id: string; text: string; spoken: string; score: number; type: string; video: string; wav: string }[] }>(
+      `/projects/${id}/hook-test?limit=${limit}`,
+      { method: "POST" },
+    ),
   settings: () => req<StudioSettings>("/settings"),
   saveSettings: (data: Record<string, unknown>) =>
     req<StudioSettings>("/settings", { method: "PUT", body: JSON.stringify({ data }) }),
@@ -279,6 +407,9 @@ export const api = {
   installModel: (id: string) =>
     req<Record<string, unknown>>(`/models/${id}/install`, { method: "POST" }),
   telemetry: () => req<Telemetry>("/telemetry"),
+  performance: () => req<PerformanceOverview>("/performance"),
+  addPerformance: (body: Record<string, unknown>) =>
+    req<Record<string, unknown>>("/performance", { method: "POST", body: JSON.stringify(body) }),
 };
 
 export const fileUrl = (path?: string | null) =>

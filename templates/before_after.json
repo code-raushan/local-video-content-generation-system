@@ -1,0 +1,33 @@
+{
+  "id": "before_after",
+  "name": "Before / after",
+  "description": "The old playbook was rational. Then the constraint moved. Show the handoff.",
+  "target_seconds": 24,
+  "max_seconds": 30,
+  "beats": [
+    "hook",
+    "context",
+    "step",
+    "step",
+    "twist",
+    "payoff"
+  ],
+  "cut_style": "soft",
+  "caption_style": "clean",
+  "caption_mode": "clean",
+  "hook_style": "statement",
+  "layers": {
+    "ai_video": 0.1,
+    "stills": 0.55,
+    "graphics": 0.35
+  },
+  "music": {
+    "bpm": 96,
+    "energy": 0.34
+  },
+  "content": {
+    "share_trigger": "utility",
+    "save_trigger": "checklist",
+    "comment_prompt": "What changed for you?"
+  }
+}

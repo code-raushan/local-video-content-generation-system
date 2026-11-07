@@ -108,6 +108,26 @@ CREATE TABLE IF NOT EXISTS feedback(
   instruction TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS performance(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id TEXT NOT NULL,
+  platform TEXT NOT NULL DEFAULT 'instagram',
+  posted_at TEXT NOT NULL,
+  views INTEGER NOT NULL DEFAULT 0,
+  three_sec_views INTEGER NOT NULL DEFAULT 0,
+  watch_seconds REAL NOT NULL DEFAULT 0,
+  avg_watch_pct REAL NOT NULL DEFAULT 0,
+  likes INTEGER NOT NULL DEFAULT 0,
+  comments INTEGER NOT NULL DEFAULT 0,
+  shares INTEGER NOT NULL DEFAULT 0,
+  saves INTEGER NOT NULL DEFAULT 0,
+  follows INTEGER NOT NULL DEFAULT 0,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  UNIQUE(project_id, platform, posted_at)
+);
+CREATE INDEX IF NOT EXISTS idx_performance_project ON performance(project_id, posted_at);
 """
 
 

@@ -34,6 +34,23 @@ def test_local_script_is_structured():
     assert not any(ch.isdigit() for ch in " ".join(s.narration for s in script.scenes))
 
 
+def test_content_plan_and_score_without_llm():
+    channel = load_channel("tech-ai")
+    template = channel["templates"]["what_if"]
+    brief = Brief(topic="Why AI agents get worse when you give them more tools", angle="mechanism", summary="")
+    plan = writer.plan_content(brief, channel, template, {"target_seconds": 24, "use_llm": False})
+    assert plan.format == "what_if"
+    assert len(plan.hooks) >= 5
+    assert len(plan.retention) >= 4
+    assert len(plan.shots) >= 5
+    assert plan.promise and plan.payoff and plan.loop_line
+    script = writer.write_script(brief, channel, template, {"target_seconds": 24, "use_llm": False}, plan=plan)
+    assert script.scenes[0].narration == plan.hooks[0].text
+    score = writer.score_content(script, plan, brief, channel, {"target_seconds": 24, "content_critic": False})
+    assert 0 <= score.total <= 100
+    assert {d.id for d in score.dimensions} >= {"hook", "retention", "loop", "claims"}
+
+
 def test_hero_safe_local_script_uses_wide_shot():
     channel = load_channel("money")
     template = channel["templates"]["mechanism"]

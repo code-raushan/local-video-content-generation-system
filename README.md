@@ -434,7 +434,10 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
   a memory gate. Weights are released when the process exits.
 - `launchd` daemon + `caffeinate` for unattended operation; optional 01:00 nightly queue.
 - Optional HTTP Basic auth for Tailscale/remote access.
-- Stage timing telemetry via `studio stats` and `/api/telemetry`.
+- Stage timing telemetry via `studio stats
+studio calendar --channel tech-ai --days 7
+studio perf import metrics.csv
+studio perf learn` and `/api/telemetry`.
 - Optional Telegram approval cards and rclone export.
 
 ---
@@ -447,14 +450,23 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 - **New reel** — channel, idea, template, target length, AI hero-clip count,
   hero-safe framing, “Suggest ideas”.
 - **Project** — stage rail with per-stage timers, total production time, live event log,
-  progress and current-stage message.
+  progress and current-stage message. The **Content** tab shows the promise, tension,
+  hook variants, retention map, content score and shot plan.
 - **Gate A** — hook variants with scores, script, storyboard, keyframes, research claims.
 - **Gate B** — video player, QC checks, an **AI review** tab with timestamped
   editor notes, scene list with per-scene regeneration.
 - **Delivery** — master video, download, caption/hashtags, files, review history.
+- **Hook lab** — render the top three hooks as 3-second test clips against the approved
+  first frame, with the real channel voice.
+- **Calendar** — plan the week with formats, promises and hooks; create drafts without
+  rendering.
+- **Performance** — import platform metrics and compare formats, hooks, lengths and
+  caption modes.
 - **Settings** — automation toggles (off by default), model install/readiness, stage
   timings and remote-access instructions.
 - **Mobile** — responsive layout with a bottom nav.
+
+![Content plan and hook lab](docs/screenshots/content-plan.jpg)
 
 ![Settings and model installation](docs/screenshots/settings.jpg)
 
@@ -477,6 +489,9 @@ studio new --channel tech-ai --idea "Why Nvidia dominates AI infrastructure" \
 studio run <project>
 studio status [<project>]
 studio stats
+studio calendar --channel tech-ai --days 7
+studio perf import metrics.csv
+studio perf learn
 studio approve <project> --gate a|b [--feedback "..."]
 studio reject  <project> --gate a|b --feedback "..."
 studio revise  <project> --scope script|storyboard|scene:<id>|still:<id>|voice|music|edit|master
@@ -547,7 +562,10 @@ tailscale serve --bg 8787
 The UI and every `/api` route are protected when both auth variables are set. Without
 them the server remains open and should stay bound to `127.0.0.1`.
 
-Stage timing telemetry is available from `studio stats` or `GET /api/telemetry`.
+Stage timing telemetry is available from `studio stats
+studio calendar --channel tech-ai --days 7
+studio perf import metrics.csv
+studio perf learn` or `GET /api/telemetry`.
 Telegram approval cards and rclone export remain optional; neither is required for
 remote operation.
 
@@ -720,7 +738,7 @@ source .venv/bin/activate
 pytest
 ```
 
-17 tests cover channel loading, deterministic scripts, hook scoring, word timing,
+18 tests cover channel loading, deterministic scripts, content planning/scoring, word timing,
 job/revision lifecycle, storyboard round-trip, API health/channels, project
 create/review/revise, optional Basic auth, path traversal, caption overlap,
 critical QC gating and adaptive LTX frame sizing.

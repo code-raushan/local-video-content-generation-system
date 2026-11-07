@@ -17,8 +17,8 @@ banned_angles:
   - listicles with no argument
 
 defaults:
-  template_pool: [contrarian, mechanism, teardown, story_arc, news_reaction]
-  target_seconds: 28
+  template_pool: [contrarian, what_if, myth_reality, three_mistakes, mechanism, story_arc, news_reaction, teardown]
+  target_seconds: 24
   sfx_style: minimal
   hero_shots: 1
   cta: Follow for the parts the headlines skip.
@@ -30,6 +30,21 @@ autonomy:
   gate_a: required
   gate_b: required
   auto_publish: false
+
+content:
+  series_name: Signal / Noise
+  cold_open: "Here's the part the headline skipped."
+  sign_off: "Follow for the parts they skip."
+  recurring_device: wide empty infrastructure shot
+  caption_mode: clean
+  duration_policy: standard
+  format_rotation:
+    contrarian: 0.30
+    what_if: 0.20
+    myth_reality: 0.20
+    three_mistakes: 0.15
+    mechanism: 0.10
+    story_arc: 0.05
 
 cadence:
   per_night: 3

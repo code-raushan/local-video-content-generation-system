@@ -145,3 +145,41 @@ auto-repair 4.8 → 5.1; private-credit reel now QC 100.
 
 **Verified:** auth returns 401/200 correctly; nightly exits when disabled; plists pass
 `plutil -lint`; telemetry returns 117 completed stage jobs; settings page saves toggles.
+
+## P10 — Content intelligence — `[x]`
+
+- [x] `content_plan.json` before the script: promise, tension, open loop, payoff, loop line
+- [x] 8–10 scored hook variants per idea
+- [x] 12-format library, channel-specific format pools and rotation weights
+- [x] Content score (0–100) with issue/fix breakdown
+- [x] Standard duration moved to 20–26 s; punch and deep formats added
+- [x] Content tab in the project UI
+
+## P11 — Retention craft — `[x]`
+
+- [x] Shot plan: size, camera move, purpose, pattern interrupt
+- [x] Visual variety guard for consecutive shot sizes
+- [x] Punch-in pattern interrupts in the renderer
+- [x] Clean caption mode: no beat label, no progress bar, 2–4 word cards
+- [x] Hard cuts for the new hard-cut formats
+- [x] Hook lab: top 3 hooks rendered as 3-second clips against frame 0
+- [x] QC checks for hook brightness, caption density and visual events
+
+## P13 — Performance loop — `[~]`
+
+- [x] `performance` table and CSV import
+- [x] `studio perf import|baseline|learn|list`
+- [x] `GET/POST /api/performance`
+- [x] Performance page with format/hook/length/caption breakdowns
+- [x] Manual result entry form in the Performance page
+- [ ] Real baseline from the last 10–20 published reels
+- [ ] Weekly experiment review against 3-second view rate and completion
+
+## P12 — Series and calendar — `[x]`
+
+- [x] Series bible fields per channel: name, cold open, sign-off, recurring device
+- [x] Format rotation weights in channel config
+- [x] `studio calendar --channel --days` to plan without rendering
+- [x] Calendar page with channel, day count, promise and hook per idea
+- [x] Draft creation from the calendar (`start: false`)
+- [x] Batch format rotation guard against two identical formats in a row
