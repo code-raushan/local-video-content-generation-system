@@ -101,6 +101,9 @@ only video backend.
 - `docs/screenshots/hero-safe-credit.jpg` — hero-safe money reel
 - `docs/screenshots/hero-safe-agents.jpg` — hero-safe AI-agent reel
 - `docs/screenshots/hero-safe-review.jpg` — hero-safe review-bottleneck reel
+- `docs/screenshots/reel-credit.jpg` — latest private-credit hook frame
+- `docs/screenshots/reel-agents.jpg` — latest AI-agent hook frame
+- `docs/screenshots/reel-review.jpg` — latest review-bottleneck hook frame
 
 ## What is still open
 

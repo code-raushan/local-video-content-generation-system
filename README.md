@@ -1,5 +1,10 @@
 # Local Reels Studio
 
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M4%20Pro-000000?style=flat-square&logo=apple&logoColor=white)
+![Local first](https://img.shields.io/badge/local--first-no%20cloud%20render-2ea44f?style=flat-square)
+![Remotion](https://img.shields.io/badge/Remotion-4-0B84FF?style=flat-square)
+
 A local-first pipeline that turns one idea into a finished vertical video — with two
 human review gates, per-channel configuration, and a browser studio for progress,
 approval and scene-level revision.
@@ -13,10 +18,17 @@ video, editing and mastering run on the machine.
 |---|---|---|
 | ![Gate A](docs/screenshots/gate-a.jpg) | ![Gate B](docs/screenshots/gate-b.jpg) | ![Delivery](docs/screenshots/delivery.jpg) |
 
-A real 47 s output from this repo — FLUX.2 keyframes, Kokoro narration, Whisper timing,
-authored kinetic captions, Remotion edit:
+### Latest reels, rendered locally on a 24 GB M4 Pro
 
-![Result](docs/screenshots/reel.jpg)
+One LTX image-to-video hero shot per reel, FLUX.2 keyframes, Kokoro narration,
+Whisper timing, authored kinetic captions and a Remotion edit. No cloud render,
+no burned-in handle, no scene counter.
+
+| Private credit | AI agents | Review bottleneck |
+|---|---|---|
+| ![Private credit reel](docs/screenshots/reel-credit.jpg) | ![AI agents reel](docs/screenshots/reel-agents.jpg) | ![Review bottleneck reel](docs/screenshots/reel-review.jpg) |
+| **39.9 s** · QC 90 · money / mechanism | **40.0 s** · QC 100 · tech-ai / contrarian | **39.6 s** · QC 100 · tech-ai / mechanism |
+| *"Private credit isn’t replacing banks. It’s changing who funds the loan."* | *"More tools can make an AI agent worse."* | *"AI did not remove the bottleneck. It moved it."* |
 
 ---
 
@@ -703,7 +715,7 @@ Measured on an M4 Pro / 24 GB:
 Without hero clips the same reel is ~6.5 min. A 30 s reel with two hero clips is
 roughly 7–8 min on this machine.
 
-Two real masters from this repo (media is gitignored, screenshots only):
+Real masters from this repo (media is gitignored; the three newest are above):
 
 - **tech-ai / contrarian** — 47.3 s, 47 MB, 1 legacy FastMetal hero clip, QC 95, 12 min.
 - **money / mechanism** — 36.6 s, 35 MB, 1 hero clip, McKinsey + RevenueCat sourced
@@ -716,11 +728,6 @@ Two real masters from this repo (media is gitignored, screenshots only):
   hero-safe data-center LTX shot, QC 100.
 - **tech-ai / mechanism** — "AI did not remove the bottleneck. It moved it",
   39.6 s, 39 MB, hero-safe data-center LTX shot, QC 100.
-
-![Money channel benchmark](docs/screenshots/bench-money.jpg)
-
-The three newest hero-safe reels are in `docs/screenshots/hero-safe-credit.jpg`,
-`hero-safe-agents.jpg` and `hero-safe-review.jpg`.
 
 See [`docs/STATUS.md`](docs/STATUS.md) for model state, open work and exact blockers.
 
