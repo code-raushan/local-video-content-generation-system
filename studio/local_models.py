@@ -20,6 +20,9 @@ AUDIO_PY = ROOT / ".venv-audio/bin/python"
 IMAGE_BIN = ROOT / ".venv-image/bin/mflux-generate-flux2"
 VIDEO_PY = ROOT / ".venv-video/bin/python"
 VIDEO_SCRIPT = ROOT / "services/FastVideo/examples/inference/basic/mlx_wan22_generate.py"
+LTX_BIN = ROOT / "services/ltx-2-mlx/.venv/bin/ltx-2-mlx"
+LTX_MODEL = ROOT / "models/ltx-2.3-q4"
+GEMMA_MODEL = ROOT / "models/gemma-3-12b-4bit"
 
 KOKORO_MODEL = ROOT / "models/Kokoro-82M-8bit"
 WHISPER_MODEL = ROOT / "models/whisper-large-v3-turbo"
@@ -187,6 +190,35 @@ def fastmetal_video(prompt: str, out: Path, *, width: int = 704, height: int = 1
     return meta
 
 
+def ltx_i2v(prompt: str, image: Path, out: Path, *, width: int = 704,
+            height: int = 1280, frames: int = 121, fps: int = 24,
+            seed: int = 42) -> dict[str, Any]:
+    """LTX-2.3 distilled image-to-video, conditioned on an approved still."""
+    if not LTX_BIN.exists():
+        raise RuntimeError("ltx-2-mlx is not installed (services/ltx-2-mlx/.venv)")
+    if not (LTX_MODEL / "transformer-distilled.safetensors").exists():
+        raise RuntimeError("LTX-2.3 q4 weights missing")
+    if not (GEMMA_MODEL / "model-00001-of-00002.safetensors").exists():
+        raise RuntimeError("Gemma 3 12B 4-bit text encoder missing")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        str(LTX_BIN), "generate",
+        "--model", str(LTX_MODEL),
+        "--gemma", str(GEMMA_MODEL),
+        "--prompt", prompt,
+        "--image", str(image), "0", "1.0",
+        "--distilled", "--low-ram", "--no-audio",
+        "--frames", str(frames), "--frame-rate", str(fps),
+        "-H", str(height), "-W", str(width),
+        "--seed", str(seed), "-o", str(out),
+    ]
+    started = time.time()
+    result = _run(cmd, timeout=7200)
+    if result.returncode != 0 or not out.exists():
+        _fail("ltx_i2v", result)
+    return {"seconds": round(time.time() - started, 1), "engine": "ltx-2.3-q4-i2v"}
+
+
 # --------------------------------------------------------------------------- probes
 
 def _fastmetal_ready() -> bool:
@@ -206,6 +238,9 @@ def status() -> dict[str, Any]:
         "whisper": WHISPER_MODEL.exists(),
         "flux": IMAGE_BIN.exists(),
         "fastmetal": _fastmetal_ready(),
+        "ltx": LTX_BIN.exists()
+        and (LTX_MODEL / "transformer-distilled.safetensors").exists()
+        and (GEMMA_MODEL / "model-00001-of-00002.safetensors").exists(),
         "venv_audio": AUDIO_PY.exists(),
         "venv_image": IMAGE_BIN.exists(),
         "venv_video": VIDEO_PY.exists(),

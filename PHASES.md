@@ -82,9 +82,9 @@ QC 90/100, 17 MB master.
 - [x] FLUX.2 klein 4B 4-bit keyframes
 - [x] Subprocess isolation, file-backed logs, memory gate
 - [x] FastMetal-5B video backend — weights verified, 2 hero clips rendered
-- [ ] LTX-2.3 image-to-video backend (next quality upgrade)
+- [x] LTX-2.3 image-to-video backend (q4 + Gemma 3 12B, 1 hero clip)
 - [ ] ACE-Step music backend
-- [~] memory gates + Remotion concurrency 1; full-spatial still hits 24 GB
+- [x] memory gates + Remotion concurrency 1; LTX low-RAM peaks at 15.6 GB
 
 **Verified:** 19.5 GB downloaded and sha256-checked. 121-frame clips take 73–81 s at
 ~19.3 GB peak, zero swaps. Full-spatial 121-frame runs exceed 24 GB; `--fast-spatial`

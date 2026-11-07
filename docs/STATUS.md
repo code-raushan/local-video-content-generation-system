@@ -12,7 +12,8 @@ Last updated: 2026-11-06
 | Voice | Kokoro 82M 8-bit (MLX) | 48 kHz, 7 scenes in **26 s** |
 | Timing | Whisper large-v3-turbo (MLX) | word timestamps, **6 s** |
 | Keyframes | FLUX.2 klein 4B 4-bit | **22.7 s** per 704×1248 still, 3.6 GB peak MLX |
-| Video | FastMetal-5B (Wan 2.2 TI2V) | **73–81 s** per 121-frame 5 s clip, ~19.3 GB peak, 0 swaps |
+| Video | LTX-2.3 q4 I2V | 33 frames **170 s**, 121 frames **~570 s**, ~15.6 GB peak, 0 swaps |
+| Video fallback | FastMetal-5B (Wan 2.2) | **73–81 s** per 121-frame 5 s clip, ~19.3 GB peak |
 | Edit | Remotion + ffmpeg | 47 s reel rendered at CRF 14, master is a stream copy |
 | AI review | GLM-5.3 Flash | timestamped cut notes + 3 fixes at Gate B |
 | Master | ffmpeg | H.264/AAC, −15.3 LUFS, −1.2 dBTP, 23 MB |
@@ -24,6 +25,7 @@ Last updated: 2026-11-06
 |---|---|---|---|---|---|
 | "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **12 min** | 95 | 47 MB master, 1 hero clip |
 | "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **11 min** | 95 | 35 MB master, 1 hero clip, sourced McKinsey/RevenueCat claims |
+| "Why AI data centers are moving to the desert" | tech-ai / mechanism | 42.0 s | **~30 min** (LTX retries) | 95 | 70 MB master, 1 LTX I2V hero clip |
 
 Projects: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`,
 `projects/20261106-why-on-prem-software-quietly-loses-to-su-9041/`
@@ -59,8 +61,10 @@ concurrency 1 keep the 24 GB ceiling safe.
 - Prompt sensitivity is real. A macro close-up prompt hallucinated a hand and
   strobed blue/red. Wide, empty, environmental prompts are stable. The storyboard now
   assigns a `video_prompt` from channel `video_motifs`; hero scenes use those.
-- T2V is **not** image-conditioned. Hero clips are thematically consistent with the
-  still, not pixel-matched. LTX-2.3 image-to-video is the planned fix.
+- LTX I2V is now the default: it preserves the approved still's composition. It
+  animates wide/architectural shots well and **warps hands/faces**, so hero frames
+  must avoid people and body parts.
+- LTX 121-frame takes ~9.5 min and up to two seeds are tried. Set `hero_shots: 1`.
 
 ## Screenshots
 
@@ -71,6 +75,7 @@ concurrency 1 keep the 24 GB ceiling safe.
 - `docs/screenshots/delivery.jpg`
 - `docs/screenshots/mobile.jpg`
 - `docs/screenshots/reel.jpg` — contact sheet of the hero-clip cut
+- `docs/screenshots/ltx-desert.jpg` — LTX-2.3 I2V hero clip in the new desert reel
 
 ## What is still open
 
@@ -89,7 +94,8 @@ concurrency 1 keep the 24 GB ceiling safe.
 4. **Analytics loop** — no IG/YouTube ingest or hook/template bandit yet.
 5. **Colour-flicker QC** — the strobe was caught by eye, not by the automated report.
    A per-frame hue-variance check would make this a hard gate.
-6. **Image-to-video** — LTX-2.3 q4 distilled pack is downloading; adapter/test pending.
-   Deep-focus FLUX prompts are now the default because they read sharper at 1080p.
+6. **Image-to-video** — done with LTX-2.3 q4 + Gemma 3 12B. Deep-focus FLUX prompts
+   are now the default. Remaining: avoid hands/faces in hero frames and shorten the
+   LTX retry loop.
 7. **Provider capacity** — `prefill_cap_refused` is upstream admission control; the
    LLM client backs off 30/60/120 s and video reviews should use 15 s windows.

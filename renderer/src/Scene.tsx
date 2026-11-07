@@ -53,15 +53,13 @@ const Vignette: React.FC<{ bg: string }> = ({ bg }) => (
 
 export const SceneView: React.FC<{
   scene: Scene;
-  total: number;
   palette: Palette;
   safeArea: { top: number; bottom: number };
-  handle: string;
   hook: string;
   loopImage?: string | null;
   isFirst: boolean;
   isLast: boolean;
-}> = ({ scene, total, palette, safeArea, handle, hook, loopImage, isFirst, isLast }) => {
+}> = ({ scene, palette, safeArea, hook, loopImage, isFirst, isLast }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const cutFrame = scene.imageB ? Math.round(durationInFrames * 0.52) : durationInFrames;
@@ -206,42 +204,6 @@ export const SceneView: React.FC<{
       <Vignette bg={palette.bg} />
       <Grain />
 
-      {/* Chrome */}
-      <div
-        style={{
-          position: "absolute",
-          top: safeArea.top + 6,
-          left: 64,
-          right: 64,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          fontFamily: FONT,
-        }}
-      >
-        <div
-          style={{
-            fontSize: 22,
-            letterSpacing: 1.5,
-            color: hexToRgba(palette.text, 0.72),
-            fontWeight: 600,
-          }}
-        >
-          {handle}
-        </div>
-        <div
-          style={{
-            fontFamily: '"SF Mono", "JetBrains Mono", monospace',
-            fontSize: 20,
-            letterSpacing: 2,
-            color: hexToRgba(palette.muted, 0.9),
-          }}
-        >
-          {String(scene.index + 1).padStart(2, "0")} /{" "}
-          {String(total).padStart(2, "0")}
-        </div>
-      </div>
-
       {/* Hook title */}
       {isFirst ? (
         <div
@@ -280,14 +242,25 @@ export const SceneView: React.FC<{
         </div>
       ) : null}
 
-      <Captions
-        words={scene.words}
-        caption={scene.caption}
-        palette={palette}
-        safeArea={safeArea}
-        beat={scene.beat}
-        sceneStart={scene.start}
-      />
+      <div
+        style={{
+          opacity: isLast && loopImage
+            ? interpolate(frame, [loopStart - 8, loopStart], [1, 0], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })
+            : 1,
+        }}
+      >
+        <Captions
+          words={scene.words}
+          caption={scene.caption}
+          palette={palette}
+          safeArea={safeArea}
+          beat={scene.beat}
+          sceneStart={scene.start}
+        />
+      </div>
 
       {/* Loop card: crossfade back to the opening frame so the Reel can restart cleanly. */}
       {loopOpacity > 0 && loopImage ? (
@@ -326,16 +299,6 @@ export const SceneView: React.FC<{
               }}
             >
               Follow for more
-            </div>
-            <div
-              style={{
-                fontFamily: '"SF Mono", "JetBrains Mono", monospace',
-                fontSize: 24,
-                letterSpacing: 2,
-                color: palette.muted,
-              }}
-            >
-              {handle}
             </div>
           </div>
         </AbsoluteFill>

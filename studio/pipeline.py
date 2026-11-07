@@ -387,7 +387,10 @@ def stage_motion(ctx: Ctx) -> None:
         ctx.report(1.0, "Renderer motion (no diffusion clips)", force=True)
         return
 
-    if backend == "fastmetal" and local_models.status().get("fastmetal"):
+    status = local_models.status()
+    use_ltx = backend in ("ltx", "auto") and status.get("ltx")
+    use_fastmetal = status.get("fastmetal") and (backend in ("fastmetal", "auto") or not use_ltx)
+    if use_ltx or use_fastmetal:
         clip_dir = ctx.dir / "clips"
         clip_dir.mkdir(parents=True, exist_ok=True)
         for index, scene in enumerate(ai_scenes):
@@ -403,12 +406,26 @@ def stage_motion(ctx: Ctx) -> None:
                 best_seed = 42 + index
                 best_jump = 999.0
                 meta = {}
-                for attempt in range(3):
+                max_attempts = 3 if use_fastmetal else 2
+                accept_jump = 18 if use_fastmetal else 26
+                for attempt in range(max_attempts):
                     candidate = clip_dir / f"{scene.id}_raw_{attempt}.mp4"
-                    meta = local_models.fastmetal_video(
-                        prompt, candidate, width=704, height=1280, frames=121,
-                        fast=False, fast_spatial=True, seed=best_seed + attempt * 101,
-                    )
+                    if use_ltx and scene.image and (ROOT / scene.image).exists():
+                        motion_prompt = (
+                            f"{scene.motion_prompt}. Subtle cinematic camera movement, "
+                            "preserve the exact composition, stable lighting, no new objects, "
+                            "no people, no hands, no text."
+                        )
+                        meta = local_models.ltx_i2v(
+                            motion_prompt, ROOT / scene.image, candidate,
+                            width=704, height=1280, frames=121,
+                            seed=best_seed + attempt * 101,
+                        )
+                    else:
+                        meta = local_models.fastmetal_video(
+                            prompt, candidate, width=704, height=1280, frames=121,
+                            fast=False, fast_spatial=True, seed=best_seed + attempt * 101,
+                        )
                     jump = qc.clip_colour_jump(candidate)
                     ctx.log(
                         f"{scene.id} · take {attempt + 1}: colour jump {jump:.0f}/255, "
@@ -421,7 +438,7 @@ def stage_motion(ctx: Ctx) -> None:
                         best_seed = 42 + index
                     else:
                         candidate.unlink(missing_ok=True)
-                    if jump <= 18:
+                    if jump <= accept_jump:
                         break
                 meta["colour_jump"] = best_jump
                 check([
@@ -439,7 +456,7 @@ def stage_motion(ctx: Ctx) -> None:
                 scene.clip = rel(out)
                 scene.visual_type = "ai_video"
                 ctx.artifact("clip", out, scene_id=scene.id, meta=meta)
-                ctx.log(f"{scene.id} · FastMetal {meta.get('seconds')}s")
+                ctx.log(f"{scene.id} · {meta.get('engine', 'video')} {meta.get('seconds')}s")
             except Exception as exc:  # noqa: BLE001
                 ctx.log(f"{scene.id} · video failed, keeping still: {exc}", "warn")
                 scene.visual_type = "still"

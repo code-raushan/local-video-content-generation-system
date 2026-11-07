@@ -35,3 +35,5 @@ services/FastVideo/
 .playwright-mcp/
 .DS_Store
 *.log
+
+services/ltx-2-mlx/

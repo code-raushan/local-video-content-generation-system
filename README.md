@@ -168,7 +168,29 @@ python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-kle
 </details>
 
 <details>
-<summary><b>Video (FastMetal / Wan 2.2 TI2V 5B)</b></summary>
+<summary><b>Video — LTX-2.3 image-to-video (preferred)</b></summary>
+
+```bash
+git clone --depth 1 https://github.com/dgrauet/ltx-2-mlx.git services/ltx-2-mlx
+cd services/ltx-2-mlx && uv sync --all-extras && cd ../..
+
+# 19.5 GB: distilled transformer + connector + VAE + upscalers
+python scripts/fetch_model.py dgrauet/ltx-2.3-mlx-q4 models/ltx-2.3-q4 \
+  "transformer-distilled.safetensors" "connector.safetensors" \
+  "vae_decoder.safetensors" "vae_encoder.safetensors" "vocoder.safetensors" \
+  "audio_vae.safetensors" "spatial_upscaler_x2_v1_1*" "temporal_upscaler_x2_v1_0*" "*.json"
+
+# 8.1 GB text encoder
+python scripts/fetch_model.py mlx-community/gemma-3-12b-it-4bit models/gemma-3-12b-4bit
+```
+
+LTX is conditioned on the approved still, so composition and identity hold. Use it for
+wide/architectural/object shots. It warps hands and faces; keep those out of hero frames.
+
+</details>
+
+<details>
+<summary><b>Video — FastMetal / Wan 2.2 TI2V 5B (fallback / T2V)</b></summary>
 
 ```bash
 git clone --depth 1 https://github.com/hao-ai-lab/FastVideo.git services/FastVideo
@@ -284,7 +306,7 @@ research → script → voice → align → storyboard → stills
 | `storyboard` | real durations, prompts, transitions, b-roll flags | orchestrator |
 | `stills` | 704×1248 keyframe → upscale to 1080×1920 | FLUX.2 klein 4B |
 | `gate_a` | human review of story + keyframes | studio UI |
-| `motion` | 1–3 hero clips | FastMetal-5B (optional) |
+| `motion` | 1 hero clip | **LTX-2.3 I2V** (FastMetal T2V fallback) |
 | `music` / `sfx` | score + whooshes/impacts/riser | numpy synth |
 | `assemble` | mix audio, stage assets, render | Remotion |
 | `qc` | automated checks + score | ffprobe/ffmpeg |
@@ -499,6 +521,8 @@ Do not expose the API publicly without adding authentication. The default bind i
 - 1080×1920, 30 fps, H.264 + AAC.
 - Stills generated at 896×1600, **deep focus / crisper detail** by default, sharpened
   once on upscale; AI clips sharpened on upscale.
+- No channel handle or scene counter is burned into the video. The frame is clean
+  footage + captions; the only end-card text is a short CTA.
 - Captions visible 100% of runtime, 2–4 words per card, inside safe areas
   (top 220 px, bottom 320 px).
 - Authored caption per scene with word-level highlight; not arbitrary word chunks.
@@ -689,6 +713,8 @@ Two real masters from this repo (media is gitignored, screenshots only):
 - **tech-ai / contrarian** — 47.3 s, 47 MB, 1 FastMetal hero clip, QC 95, 12 min.
 - **money / mechanism** — 36.6 s, 35 MB, 1 hero clip, McKinsey + RevenueCat sourced
   claims, QC 95, 11 min.
+- **tech-ai / mechanism** — "Why AI data centers are moving to the desert", 42.0 s,
+  70 MB, **1 LTX I2V hero clip**, QC 95, ~30 min for the first LTX run.
 
 ![Money channel benchmark](docs/screenshots/bench-money.jpg)
 
