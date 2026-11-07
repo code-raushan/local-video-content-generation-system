@@ -60,6 +60,16 @@ def test_create_review_and_revise():
         assert len(ideas.json()["ideas"]) == 2
 
 
+def test_optional_basic_auth(monkeypatch):
+    monkeypatch.setenv("STUDIO_WEB_USER", "studio")
+    monkeypatch.setenv("STUDIO_WEB_PASSWORD", "secret")
+    with _client() as client:
+        assert client.get("/api/health").status_code == 401
+        assert client.get("/api/health", auth=("studio", "wrong")).status_code == 401
+        ok = client.get("/api/health", auth=("studio", "secret"))
+        assert ok.status_code == 200
+
+
 def test_file_endpoint_blocks_traversal():
     with _client() as client:
         response = client.get("/api/file?path=../../etc/passwd")

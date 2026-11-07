@@ -37,6 +37,7 @@ export type ReelProps = {
   channel: string;
   palette: Palette;
   scenes: Scene[];
+  loopImage?: string | null;
   safeArea: { top: number; bottom: number };
   audio: { mix?: string | null };
 };

@@ -59,6 +59,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "max_total_seconds": 60,
         "render_concurrency": 2,
     },
+    "automation": {
+        "nightly_enabled": False,
+        "nightly_hour": 1,
+        "telegram_enabled": False,
+    },
     "safety": {
         "min_free_gb": 8,
         "min_available_ram_gb": 12,

@@ -124,7 +124,27 @@ brew install tailscale               # phone access over a tailnet
 
 ## Setup
 
-### 1. Python + orchestration
+### One-command setup
+
+```bash
+git clone https://github.com/xkit-labs-team/local-video-content-generation-system.git
+cd local-video-content-generation-system
+
+./scripts/bootstrap.sh --with-models   # app + UI + all local weights (~32 GB)
+# or
+./scripts/bootstrap.sh                 # app + UI; install weights later from Settings → Models
+
+source .venv/bin/activate
+studio serve
+```
+
+`bootstrap.sh` installs Homebrew dependencies, the Python/audio/image/LTX
+environments, the studio UI and renderer, and optionally the model weights. It is
+idempotent; re-running it only fills in what is missing.
+
+### Manual setup
+
+#### 1. Python + orchestration
 
 ```bash
 git clone https://github.com/xkit-labs-team/local-video-content-generation-system.git
@@ -137,7 +157,7 @@ uv pip install -e .
 cp .env.example .env                 # add keys
 ```
 
-### 2. Renderer + studio UI
+#### 2. Renderer + studio UI
 
 ```bash
 cd renderer && npm install && cd ..
@@ -146,7 +166,7 @@ cd web && npm install && npm run build && cd ..
 
 The first Remotion render downloads a headless Chrome build (~150 MB).
 
-### 3. Local model environments
+#### 3. Local model environments
 
 Each model stack lives in its own venv so weights and framework versions cannot
 collide, and so the orchestrator never imports `mlx` or `torch` itself.
@@ -203,7 +223,7 @@ wide/architectural/object shots. It warps hands and faces; keep those out of her
 
 
 
-### 4. Verify
+#### 4. Verify
 
 ```bash
 studio doctor
@@ -412,7 +432,9 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 - FastAPI + SQLite (WAL). One process, one GPU job at a time.
 - Every model call is a subprocess with file-backed logs, stdin closed, a timeout, and
   a memory gate. Weights are released when the process exits.
-- `launchd` service + `caffeinate` for unattended operation.
+- `launchd` daemon + `caffeinate` for unattended operation; optional 01:00 nightly queue.
+- Optional HTTP Basic auth for Tailscale/remote access.
+- Stage timing telemetry via `studio stats` and `/api/telemetry`.
 - Optional Telegram approval cards and rclone export.
 
 ---
@@ -422,16 +444,22 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 `studio serve --port 8787` → <http://127.0.0.1:8787>
 
 - **Dashboard** — running, needs-review, ready; per-channel filters; thumbnails.
-- **New reel** — channel, idea, template, target length, “Suggest ideas”.
-- **Project** — stage rail, live event log, progress, current-stage message.
+- **New reel** — channel, idea, template, target length, AI hero-clip count,
+  hero-safe framing, “Suggest ideas”.
+- **Project** — stage rail with per-stage timers, total production time, live event log,
+  progress and current-stage message.
 - **Gate A** — hook variants with scores, script, storyboard, keyframes, research claims.
 - **Gate B** — video player, QC checks, an **AI review** tab with timestamped
   editor notes, scene list with per-scene regeneration.
 - **Delivery** — master video, download, caption/hashtags, files, review history.
+- **Settings** — automation toggles (off by default), model install/readiness, stage
+  timings and remote-access instructions.
 - **Mobile** — responsive layout with a bottom nav.
 
+![Settings and model installation](docs/screenshots/settings.jpg)
+
 The UI polls `/api/projects/:id` every 1.5 s and the event log every 2 s. There is no
-websocket dependency.
+websocket dependency. Stage timers update live during a run.
 
 ---
 
@@ -439,7 +467,7 @@ websocket dependency.
 
 ```bash
 studio doctor
-studio bench [--full] [--video] [--no-images]
+studio bench [--full] [--no-images]
 studio bench-llm [--models m1,m2] [--apply]
 
 studio ideas --channel tech-ai --n 6
@@ -448,6 +476,7 @@ studio new --channel tech-ai --idea "Why Nvidia dominates AI infrastructure" \
             [--template contrarian] [--seconds 28] [--hero-safe] [--no-start]
 studio run <project>
 studio status [<project>]
+studio stats
 studio approve <project> --gate a|b [--feedback "..."]
 studio reject  <project> --gate a|b --feedback "..."
 studio revise  <project> --scope script|storyboard|scene:<id>|still:<id>|voice|music|edit|master
@@ -489,14 +518,25 @@ per-channel overrides. Two examples ship in the repo: `tech-ai` and `money`.
 
 ## Remote operation
 
+Install the daemon and optional nightly queue:
+
 ```bash
 ./scripts/install-daemon.sh 8787
+./scripts/install-nightly.sh          # queues at 01:00, counts from cadence.per_night
 ```
 
-This installs a `launchd` agent that runs `caffeinate -s` + `studio serve`, restarts on
-failure, and logs to `var/logs/studio.log`.
+The daemon runs `caffeinate -s` + `studio serve`, restarts on failure, and logs to
+`var/logs/studio.log`. The nightly job only enqueues work; the daemon renders it.
 
-For phone access without port-forwarding:
+Before exposing the UI beyond localhost, set HTTP Basic auth in `.env`:
+
+```bash
+STUDIO_WEB_USER=studio
+STUDIO_WEB_PASSWORD=choose-a-long-password
+STUDIO_PUBLIC_URL=https://your-machine.your-tailnet.ts.net
+```
+
+Then use Tailscale:
 
 ```bash
 brew install tailscale
@@ -504,15 +544,12 @@ tailscale up
 tailscale serve --bg 8787
 ```
 
-Optional:
+The UI and every `/api` route are protected when both auth variables are set. Without
+them the server remains open and should stay bound to `127.0.0.1`.
 
-- `STUDIO_TELEGRAM_TOKEN` + `STUDIO_TELEGRAM_CHAT` sends a Gate A photo or Gate B
-  video with the review link.
-- `STUDIO_RCLONE_REMOTE=gdrive:Reels` copies the finished package to Drive.
-- `STUDIO_PUBLIC_URL` is used in notification links.
-
-Do not expose the API publicly without adding authentication. The default bind is
-`127.0.0.1`; Tailscale is the intended remote path.
+Stage timing telemetry is available from `studio stats` or `GET /api/telemetry`.
+Telegram approval cards and rclone export remain optional; neither is required for
+remote operation.
 
 ---
 
@@ -634,7 +671,7 @@ services/               external checkouts (gitignored)
 - T2V clips are short (5 s) and not image-conditioned, so hero shots must be wide and
   atmospheric. Macro prompts can produce hands or colour flicker; the pipeline now
   forces `video_motifs`, but this is still the least predictable stage.
-- Telegram and rclone are code-complete but need real credentials to verify.
+- Telegram and rclone are optional and code-complete; they need real credentials to verify.
 
 ### Network and secrets
 
@@ -642,7 +679,8 @@ services/               external checkouts (gitignored)
   **unverified** — it will not invent numbers, but it is not researched journalism.
 - Single-stream Hugging Face downloads are often throttled. Use
   `scripts/fetch_model.py` (aria2, 16 connections, hash verification), not `hf download`.
-- Keep `.env` out of git. The API has no authentication; bind to localhost or Tailscale.
+- Keep `.env` out of git. Set `STUDIO_WEB_USER`/`STUDIO_WEB_PASSWORD` before exposing
+  the API beyond localhost; the default bind is `127.0.0.1`.
 
 ### Platform
 
@@ -682,9 +720,10 @@ source .venv/bin/activate
 pytest
 ```
 
-9 tests cover channel loading, deterministic script structure, hook scoring, word
-timing, job creation/revision, storyboard round-trip, API health/channels, project
-create/review/revise, and path traversal protection.
+17 tests cover channel loading, deterministic scripts, hook scoring, word timing,
+job/revision lifecycle, storyboard round-trip, API health/channels, project
+create/review/revise, optional Basic auth, path traversal, caption overlap,
+critical QC gating and adaptive LTX frame sizing.
 
 Frontend and renderer type-check:
 

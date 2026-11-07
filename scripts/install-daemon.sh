@@ -34,6 +34,12 @@ cat > "$PLIST" <<PLIST
 </plist>
 PLIST
 
+if [ "${DRY_RUN:-0}" = "1" ]; then
+  plutil -lint "$PLIST" || true
+  echo "dry run: wrote $PLIST (not installed)"
+  exit 0
+fi
+
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 launchctl enable "gui/$(id -u)/$LABEL"

@@ -143,6 +143,19 @@ def clip_colour_jump(path: Path) -> float:
     return round(worst, 1)
 
 
+def image_sharpness(path: Path) -> float:
+    """Edge-energy score for a still image, same scale as clip_sharpness."""
+    from PIL import Image, ImageFilter
+
+    try:
+        with Image.open(path) as img:
+            edges = img.convert("L").filter(ImageFilter.FIND_EDGES)
+            hist = edges.histogram()
+    except Exception:  # noqa: BLE001
+        return 0.0
+    return round(sum(i * c for i, c in enumerate(hist)) / max(1, sum(hist)), 1)
+
+
 def clip_sharpness(path: Path) -> float:
     from PIL import Image, ImageFilter
 
@@ -228,6 +241,36 @@ def _audio_jumps(video: Path, scenes: list[dict[str, Any]]) -> tuple[float, list
         previous_words = words
     return round(worst, 1), offenders
 
+
+
+def _caption_overlap(scenes: list[dict[str, Any]]) -> tuple[float, list[str]]:
+    """Deterministic guard: adjacent caption windows must not overlap."""
+    worst = 0.0
+    offenders: list[str] = []
+    previous: tuple[str, float, float] | None = None
+    for scene in scenes:
+        if not scene.get("caption"):
+            continue
+        start = float(scene.get("start", 0))
+        end = start + float(scene.get("duration", 0))
+        if previous:
+            prev_id, _, prev_end = previous
+            overlap = prev_end - start
+            if overlap > 0.05:
+                worst = max(worst, overlap)
+                offenders.append(f"{prev_id}->{scene.get('id')} {overlap:.2f}s")
+        previous = (str(scene.get("id")), start, end)
+    return round(worst, 2), offenders
+
+
+def blocking_issues(report: QCReport) -> list[QCItem]:
+    """Critical warnings and any fail block the master render."""
+    critical = {"codec", "duration", "safe", "captions", "caption_timing",
+                "loop", "audio_cuts", "flicker"}
+    return [
+        item for item in report.items
+        if item.status == "fail" or (item.status == "warn" and item.id in critical)
+    ]
 
 def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
     items: list[QCItem] = []
@@ -328,6 +371,14 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
     else:
         add("captions", "Captions on every scene", "pass",
             value=f"{len(scenes)} scenes")
+
+    overlap, overlap_offenders = _caption_overlap(scenes)
+    metrics["caption_overlap_s"] = overlap
+    if overlap_offenders:
+        add("caption_timing", "Caption handoff", "fail",
+            f"overlap: {overlap_offenders[0]}", f"{overlap:.2f}s")
+    else:
+        add("caption_timing", "Caption handoff", "pass", value="no overlap")
 
     safe = (storyboard.get("brand") or {}).get("safe_area") or {}
     if safe:

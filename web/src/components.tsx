@@ -18,6 +18,7 @@ export type Route =
   | { name: "new" }
   | { name: "review" }
   | { name: "queue" }
+  | { name: "settings" }
   | { name: "project"; id: string }
   | { name: "channel"; slug: string };
 
@@ -26,6 +27,7 @@ function parse(hash: string): Route {
   if (parts[0] === "new") return { name: "new" };
   if (parts[0] === "review") return { name: "review" };
   if (parts[0] === "queue") return { name: "queue" };
+  if (parts[0] === "settings") return { name: "settings" };
   if (parts[0] === "p" && parts[1]) return { name: "project", id: parts[1] };
   if (parts[0] === "c" && parts[1]) return { name: "channel", slug: parts[1] };
   return { name: "dashboard" };
@@ -65,8 +67,24 @@ export function StatusPill({ status }: { status: string }) {
   );
 }
 
+function stageSeconds(job: Job, now: number): number | null {
+  if (!job.started_at) return null;
+  const start = new Date(job.started_at).getTime();
+  if (Number.isNaN(start)) return null;
+  const end = job.ended_at ? new Date(job.ended_at).getTime() : now;
+  if (Number.isNaN(end) || end < start) return null;
+  return (end - start) / 1000;
+}
+
 export function StageRail({ detail }: { detail: ProjectDetail }) {
   const jobs = [...detail.jobs].sort((a, b) => a.seq - b.seq);
+  const [now, setNow] = useState(Date.now());
+  const running = jobs.some((job) => job.status === "running");
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
   return (
     <div className="stage-rail">
       {jobs.map((job, index) => {
@@ -87,6 +105,9 @@ export function StageRail({ detail }: { detail: ProjectDetail }) {
               {state === "done" ? "✓" : state === "running" ? "•" : index + 1}
             </div>
             <div className="stage-name">{jobLabel(job)}</div>
+            <div className="stage-time">
+              {stageSeconds(job, now) !== null ? duration(stageSeconds(job, now) ?? undefined) : "—"}
+            </div>
           </div>
         );
       })}

@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
+from datetime import datetime
 import re
+import statistics
 import threading
 import time
 import traceback
@@ -254,7 +257,9 @@ def stage_storyboard(ctx: Ctx) -> None:
     safe_hero_motifs = _safe_hero_motifs(ctx.channel) if hero_safe else []
 
     scenes = []
-    default_heroes = int((ctx.channel.get("defaults") or {}).get("hero_shots", 1))
+    default_heroes = int(
+        ctx.options.get("hero_shots", (ctx.channel.get("defaults") or {}).get("hero_shots", 1))
+    )
     hero_budget = default_heroes if motion_backend != "none" else 0
     hero_indices = set()
     if hero_budget >= 2:
@@ -360,6 +365,7 @@ def stage_stills(ctx: Ctx) -> None:
     backend = settings()["backends"].get("stills", "procedural")
     regen = ctx.options.get("regen_scenes") or []
     seed_bump = 7919 if regen else 0
+    sharp_scores: list[tuple[float, int, Any, Path]] = []
     if backend in HEAVY:
         _memory_gate(ctx)
     for i, scene in enumerate(storyboard.scenes):
@@ -383,6 +389,7 @@ def stage_stills(ctx: Ctx) -> None:
         ):
             scene.image = existing["path"]
             scene.thumb = rel(thumb) if thumb.exists() else None
+            sharp_scores.append((qc.image_sharpness(ROOT / existing["path"]), i, scene, ROOT / existing["path"]))
             continue
 
         if backend == "mflux":
@@ -407,6 +414,7 @@ def stage_stills(ctx: Ctx) -> None:
         scene.image = rel(path)
         scene.thumb = rel(thumb)
         ctx.artifact("still", path, scene_id=scene.id, meta={"backend": backend})
+        sharp_scores.append((qc.image_sharpness(path), i, scene, path))
 
         # Long scenes get a second visual so the cut rate stays high.
         if scene.duration >= 6.2:
@@ -434,6 +442,57 @@ def stage_stills(ctx: Ctx) -> None:
                 )
             scene.image_b = rel(alt)
             ctx.artifact("still_b", alt, scene_id=scene.id, meta={"backend": backend})
+
+    # Phase 7: automatically repair the softest stills instead of leaving the
+    # fix to a manual `still:<id>` revision. Max two repairs per pass.
+    if backend == "mflux" and len(sharp_scores) >= 3:
+        median = statistics.median(score for score, *_ in sharp_scores)
+        threshold = max(2.5, median * 0.65)
+        candidates = [
+            item for item in sorted(sharp_scores, key=lambda row: row[0])
+            if item[0] < threshold
+            and not any(word in str(item[2].beat).lower() for word in ("cta", "loop", "caveat"))
+        ][:2]
+        if candidates:
+            ctx.log(f"soft stills · repairing {len(candidates)} below {threshold:.1f}")
+        for score, i, scene, path in candidates:
+            ctx.report(0.85, f"Repairing soft keyframe {scene.id}")
+            prompt = re.sub(
+                r"shallow depth of field|soft focus|bokeh",
+                "deep focus, crisp detail",
+                scene.image_prompt,
+                flags=re.I,
+            )
+            prompt = f"{prompt} Deep focus, crisp detail, everything sharp, no blur, no bokeh."
+            raw = still_dir / f"{scene.id}_repair_raw.jpg"
+            candidate = still_dir / f"{scene.id}_repair.jpg"
+            try:
+                meta = local_models.flux_image(
+                    prompt, raw, width=896, height=1600,
+                    seed=9000 + i * 101 + seed_bump,
+                    steps=int(ctx.template.get("image_steps", 4)),
+                )
+                _upscale(raw, candidate, storyboard.width, storyboard.height)
+                raw.unlink(missing_ok=True)
+                repaired = qc.image_sharpness(candidate)
+                if repaired > score * 1.03:
+                    candidate.replace(path)
+                    art.render_thumb(thumb_dir / f"{scene.id}.jpg", path)
+                    scene.image = rel(path)
+                    scene.thumb = rel(thumb_dir / f"{scene.id}.jpg")
+                    ctx.artifact("still", path, scene_id=scene.id, meta={
+                        "backend": backend, "auto_repaired": True,
+                        "sharpness_before": score, "sharpness": repaired,
+                    })
+                    ctx.log(f"{scene.id} · auto-repaired {score:.1f} → {repaired:.1f}")
+                else:
+                    candidate.unlink(missing_ok=True)
+                    ctx.log(f"{scene.id} · repair {repaired:.1f} ≤ {score:.1f}, kept original")
+            except Exception as exc:  # noqa: BLE001
+                raw.unlink(missing_ok=True)
+                candidate.unlink(missing_ok=True)
+                ctx.log(f"{scene.id} · auto-repair failed: {exc}", "warn")
+
     ctx.write("storyboard.json", storyboard.model_dump())
     ctx.artifact("storyboard", ctx.dir / "storyboard.json")
     ctx.report(1.0, f"{len(storyboard.scenes)} keyframes", force=True)
@@ -488,6 +547,15 @@ def _camera_sentence(motion: str) -> str:
     if any(key in text for key in ("drift", "float")):
         return "The camera drifts almost imperceptibly, keeping the frame steady."
     return "The camera makes one slow, controlled move and then holds."
+
+
+def _ltx_frames(duration: float) -> int:
+    """Short scenes do not need a 5 s hero clip; 81/97 frames cut render time."""
+    if duration >= 4.9:
+        return 121
+    if duration >= 4.0:
+        return 97
+    return 81
 
 
 def _ltx_i2v_prompt(scene: Any, hero_safe: bool) -> str:
@@ -563,12 +631,14 @@ def stage_motion(ctx: Ctx) -> None:
             for attempt in range(2):
                 candidate = clip_dir / f"{scene.id}_raw_{attempt}.mp4"
                 motion_prompt = _ltx_i2v_prompt(scene, hero_safe)
+                frames = _ltx_frames(scene.duration)
                 meta = local_models.ltx_i2v(
                     motion_prompt, ROOT / scene.image, candidate,
-                    width=704, height=1280, frames=121,
+                    width=704, height=1280, frames=frames,
                     seed=best_seed + attempt * 101,
                 )
                 meta["prompt"] = motion_prompt
+                meta["frames"] = frames
                 jump = qc.clip_colour_jump(candidate)
                 ctx.log(
                     f"{scene.id} · take {attempt + 1}: colour jump {jump:.0f}/255, "
@@ -662,11 +732,29 @@ def stage_assemble(ctx: Ctx) -> None:
             "Remotion is not installed. Run: cd renderer && npm install"
         )
     ctx.report(0.15, "Staging assets")
+    pass1 = ctx.dir / "renders/_pass1.mp4"
     props = render.build_props(ctx.project, storyboard.model_dump(), ctx.channel, mix)
-    ctx.report(0.25, f"Rendering {human_time(props['duration'])} of video")
+    ctx.report(0.25, f"Rendering {human_time(props['duration'])} of video · pass 1")
+    render.render(ctx.project["id"], ROOT / "renderer/props" / f"{ctx.project['id']}.json", pass1)
+
+    # Capture the exact first frame. Re-rendering with that frame as the tail
+    # makes the loop pixel-matched instead of "same still, different overlays".
+    loop_frame = ctx.dir / "renders/loop_frame.jpg"
+    check([
+        "ffmpeg", "-y", "-loglevel", "error", "-i", str(pass1),
+        "-vf", "select=eq(n\\,0)", "-frames:v", "1", "-q:v", "2", str(loop_frame),
+    ], timeout=120)
+    ctx.log("loop frame captured from pass 1")
+
+    props = render.build_props(
+        ctx.project, storyboard.model_dump(), ctx.channel, mix, loop_image=loop_frame,
+    )
     preview = ctx.dir / "renders/preview.mp4"
+    ctx.report(0.7, f"Rendering {human_time(props['duration'])} of video · loop pass")
     render.render(ctx.project["id"], ROOT / "renderer/props" / f"{ctx.project['id']}.json", preview)
+    pass1.unlink(missing_ok=True)
     ctx.artifact("preview", preview)
+    ctx.artifact("loop_frame", loop_frame)
     ctx.report(1.0, "Preview rendered", force=True)
 
 
@@ -699,6 +787,15 @@ def stage_review(ctx: Ctx) -> None:
 
 
 def stage_master(ctx: Ctx) -> None:
+    qc_data = ctx.data("qc.json") or {}
+    if qc_data:
+        report = QCReport.model_validate(qc_data)
+        blocking = qc.blocking_issues(report)
+        if blocking and not os.getenv("STUDIO_ALLOW_QC_WARNINGS"):
+            labels = ", ".join(f"{item.label} ({item.status})" for item in blocking)
+            raise RuntimeError(f"QC gate blocked: {labels}")
+        if blocking:
+            ctx.log(f"QC warnings overridden: {len(blocking)}", "warn")
     _memory_gate(ctx, required_gb=5.0)
     ctx.report(0.1, "Encoding master")
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
@@ -1111,6 +1208,42 @@ def _scope_to_stage(scope: str) -> str:
         "master": "master", "qc": "qc",
     }
     return mapping.get(scope, "script")
+
+
+def telemetry() -> dict[str, Any]:
+    """Stage timings from completed jobs; no extra telemetry backend needed."""
+    rows = db.query(
+        """SELECT j.stage, j.started_at, j.ended_at, p.channel
+           FROM jobs j JOIN projects p ON p.id=j.project_id
+           WHERE j.status='done' AND j.started_at IS NOT NULL AND j.ended_at IS NOT NULL"""
+    )
+    groups: dict[str, list[float]] = {}
+    channels: dict[str, list[float]] = {}
+    for row in rows:
+        try:
+            start = datetime.fromisoformat(row["started_at"].replace("Z", "+00:00"))
+            end = datetime.fromisoformat(row["ended_at"].replace("Z", "+00:00"))
+            seconds = max(0.0, (end - start).total_seconds())
+        except Exception:  # noqa: BLE001
+            continue
+        groups.setdefault(row["stage"], []).append(seconds)
+        channels.setdefault(row["channel"], []).append(seconds)
+
+    def summary(values: list[float]) -> dict[str, Any]:
+        ordered = sorted(values)
+        p95 = ordered[min(len(ordered) - 1, int(round(len(ordered) * 0.95)) - 1)]
+        return {
+            "count": len(ordered),
+            "avg_seconds": round(sum(ordered) / len(ordered), 1),
+            "p95_seconds": round(p95, 1),
+            "last_seconds": round(ordered[-1], 1),
+        }
+
+    return {
+        "stages": {stage: summary(values) for stage, values in sorted(groups.items())},
+        "channels": {channel: summary(values) for channel, values in sorted(channels.items())},
+        "jobs": len(rows),
+    }
 
 
 def project_status(project_id: str) -> dict[str, Any]:

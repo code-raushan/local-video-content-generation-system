@@ -22,6 +22,7 @@ export function NewReel({
   const [idea, setIdea] = useState("");
   const [template, setTemplate] = useState("");
   const [seconds, setSeconds] = useState(28);
+  const [heroShotCount, setHeroShotCount] = useState(1);
   const [heroSafe, setHeroSafe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ideas, setIdeas] = useState<Idea[]>([]);
@@ -41,7 +42,11 @@ export function NewReel({
         channel: channel.slug,
         idea: idea.trim(),
         template: activeTemplate,
-        options: { target_seconds: seconds, hero_safe: heroSafe },
+        options: {
+          target_seconds: seconds,
+          hero_safe: heroSafe,
+          hero_shots: heroShotCount,
+        },
       });
       notify("Production queued");
       onCreated(project);
@@ -202,9 +207,33 @@ export function NewReel({
             </div>
 
             <div className="divider" />
+            <div className="row wrap" style={{ justifyContent: "space-between" }}>
+              <span className="tiny faint">AI hero clips</span>
+              <div className="chips">
+                {[0, 1, 2].map((value) => (
+                  <button
+                    key={value}
+                    className="chip"
+                    style={
+                      heroShotCount === value
+                        ? { borderColor: "var(--accent)", color: "var(--text)" }
+                        : undefined
+                    }
+                    onClick={() => setHeroShotCount(value)}
+                  >
+                    {value === 0 ? "Off" : `${value} clip${value > 1 ? "s" : ""}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="tiny faint" style={{ marginTop: 6, lineHeight: 1.45 }}>
+              One hero clip is recommended. Two doubles motion time; off uses designed
+              camera moves on every still.
+            </div>
+
             <label
               className="row"
-              style={{ alignItems: "flex-start", gap: 10, cursor: "pointer" }}
+              style={{ alignItems: "flex-start", gap: 10, cursor: "pointer", marginTop: 14 }}
             >
               <input
                 type="checkbox"

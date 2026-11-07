@@ -78,6 +78,23 @@ export function ProjectView({
     () => detail?.artifacts.find((a) => a.kind === "cover")?.path ?? null,
     [detail],
   );
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const productionSeconds = useMemo(() => {
+    let total = 0;
+    for (const job of detail?.jobs ?? []) {
+      if (!job.started_at) continue;
+      const start = new Date(job.started_at).getTime();
+      const end = job.ended_at ? new Date(job.ended_at).getTime() : now;
+      if (!Number.isNaN(start) && !Number.isNaN(end) && end >= start) {
+        total += (end - start) / 1000;
+      }
+    }
+    return total;
+  }, [detail?.jobs, now]);
 
   useEffect(() => {
     if (tab !== "delivery" || !detail) return;
@@ -669,6 +686,7 @@ export function ProjectView({
             <div className="sys-row"><span>Hook score</span><b>{script?.hook_score?.toFixed(1) ?? "—"}</b></div>
             <div className="sys-row"><span>Research</span><b>{detail.brief?.verified ? "sourced" : "unverified"}</b></div>
             <div className="sys-row"><span>Created</span><b>{timeAgo(detail.created_at)}</b></div>
+            <div className="sys-row"><span>Production time</span><b>{fmtDuration(productionSeconds)}</b></div>
           </div>
 
           <div className="card card-pad">

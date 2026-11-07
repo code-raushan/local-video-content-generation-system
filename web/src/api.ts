@@ -184,6 +184,50 @@ export type StudioEvent = {
   message: string;
 };
 
+
+export type AutomationSettings = {
+  nightly_enabled: boolean;
+  nightly_hour: number;
+  telegram_enabled: boolean;
+};
+
+export type StudioSettings = {
+  automation: AutomationSettings;
+  backends: Record<string, string>;
+  render: Record<string, number>;
+  safety?: Record<string, unknown>;
+};
+
+export type ModelInfo = {
+  id: string;
+  name: string;
+  kind: string;
+  size_gb: number;
+  installed_gb: number;
+  note: string;
+  installed: boolean;
+};
+
+export type ModelStatus = {
+  models: ModelInfo[];
+  installing: string | null;
+  state: Record<string, unknown>;
+  disk_free_gb: number;
+};
+
+export type TelemetryRow = {
+  count: number;
+  avg_seconds: number;
+  p95_seconds: number;
+  last_seconds: number;
+};
+
+export type Telemetry = {
+  stages: Record<string, TelemetryRow>;
+  channels: Record<string, TelemetryRow>;
+  jobs: number;
+};
+
 export const API = "/api";
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -228,6 +272,13 @@ export const api = {
   pause: () => req<{ paused: boolean }>("/system/pause", { method: "POST" }),
   unpause: () => req<{ paused: boolean }>("/system/resume", { method: "POST" }),
   deleteProject: (id: string) => req<{ ok: boolean }>(`/projects/${id}`, { method: "DELETE" }),
+  settings: () => req<StudioSettings>("/settings"),
+  saveSettings: (data: Record<string, unknown>) =>
+    req<StudioSettings>("/settings", { method: "PUT", body: JSON.stringify({ data }) }),
+  models: () => req<ModelStatus>("/models"),
+  installModel: (id: string) =>
+    req<Record<string, unknown>>(`/models/${id}/install`, { method: "POST" }),
+  telemetry: () => req<Telemetry>("/telemetry"),
 };
 
 export const fileUrl = (path?: string | null) =>

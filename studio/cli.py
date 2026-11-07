@@ -211,12 +211,14 @@ def cmd_batch(args: argparse.Namespace) -> int:
 
     db.init_db()
     db.sync_channels()
-    proposals = ideas.generate(args.channel, args.count)
+    channel = load_channel(args.channel)
+    count = args.count or int((channel.get("cadence") or {}).get("per_night", 3))
+    proposals = ideas.generate(args.channel, count)
     made = []
     options = {"target_seconds": args.seconds} if args.seconds else {}
     if args.hero_safe:
         options["hero_safe"] = True
-    for item in proposals[: args.count]:
+    for item in proposals[:count]:
         project = pipeline.create_project(
             args.channel, item["title"], args.template, options,
         )
@@ -346,9 +348,13 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 
 def cmd_daemon(_: argparse.Namespace) -> int:
+    from . import automation, notify
+
     db.init_db()
     db.sync_channels()
     pipeline.RUNNER.start()
+    automation.start_scheduler()
+    notify.start_poller()
     print("studio daemon running · ctrl-c to stop")
     try:
         while True:
@@ -360,6 +366,17 @@ def cmd_daemon(_: argparse.Namespace) -> int:
             time.sleep(5)
     except KeyboardInterrupt:
         print("\nstopped")
+    return 0
+
+
+def cmd_stats(_: argparse.Namespace) -> int:
+    db.init_db()
+    data = pipeline.telemetry()
+    print(f"\n{BOLD}Stage timings{RESET}")
+    for stage, row in data["stages"].items():
+        print(f"  {stage:<12} n={row['count']:<3} avg={row['avg_seconds']:>7.1f}s  "
+              f"p95={row['p95_seconds']:>7.1f}s")
+    print(f"\n{DIM}{data['jobs']} completed stage jobs{RESET}\n")
     return 0
 
 
@@ -397,7 +414,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("batch", help="generate ideas and create projects")
     p.add_argument("--channel", required=True)
-    p.add_argument("--count", type=int, default=3)
+    p.add_argument("--count", type=int, help="default: channel cadence.per_night")
     p.add_argument("--template")
     p.add_argument("--seconds", type=float)
     p.add_argument(
@@ -430,6 +447,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("run", help="run/resume a project")
     p.add_argument("project")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("stats", help="show stage timing telemetry")
+    p.set_defaults(func=cmd_stats)
 
     p = sub.add_parser("status", help="show projects")
     p.add_argument("project", nargs="?")

@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from studio import align, db, pipeline, writer
+from studio import align, db, notify, pipeline, qc, writer
 from studio.config import load_channel
-from studio.schemas import Brief, StoryboardScene
+from studio.schemas import Brief, QCItem, QCReport, StoryboardScene
 
 
 def test_channels_are_data():
@@ -58,6 +58,42 @@ def test_ltx_i2v_prompt_is_a_positive_single_take():
     assert "one continuous take" in prompt.lower()
     assert "no people" not in prompt.lower()
     assert prompt.count(".") >= 5
+
+
+def test_caption_overlap_guard():
+    overlap, offenders = qc._caption_overlap([
+        {"id": "a", "start": 0, "duration": 2, "caption": "A"},
+        {"id": "b", "start": 1.9, "duration": 2, "caption": "B"},
+    ])
+    assert overlap >= 0.1
+    assert offenders
+    assert qc._caption_overlap([
+        {"id": "a", "start": 0, "duration": 2, "caption": "A"},
+        {"id": "b", "start": 2, "duration": 2, "caption": "B"},
+    ]) == (0.0, [])
+
+
+def test_qc_blocks_critical_warns_but_not_softness():
+    report = QCReport(items=[
+        QCItem(id="loop", label="Loop", status="warn"),
+        QCItem(id="sharpness", label="Scene detail", status="warn"),
+    ])
+    assert [item.id for item in qc.blocking_issues(report)] == ["loop"]
+    report.items.append(QCItem(id="codec", label="Codec", status="fail"))
+    assert {item.id for item in qc.blocking_issues(report)} == {"loop", "codec"}
+
+
+def test_ltx_frames_are_adaptive():
+    assert pipeline._ltx_frames(3.2) == 81
+    assert pipeline._ltx_frames(4.2) == 97
+    assert pipeline._ltx_frames(5.2) == 121
+
+
+def test_telegram_callback_parser():
+    assert notify.parse_callback("gate|abc123|a|approve") == ("abc123", "a", "approved")
+    assert notify.parse_callback("gate|abc123|b|reject") == ("abc123", "b", "rejected")
+    assert notify.parse_callback("gate|abc123|c|approve") is None
+    assert notify.parse_callback("bad") is None
 
 
 def test_hook_scoring_prefers_specific():

@@ -3,6 +3,7 @@ import { api, Health, Project, Channel } from "./api";
 import { Dashboard } from "./Dashboard";
 import { NewReel } from "./NewReel";
 import { ProjectView } from "./ProjectView";
+import { Settings } from "./Settings";
 import { Toast, useRoute } from "./components";
 
 export function App() {
@@ -77,6 +78,12 @@ export function App() {
             <span className="nav-dot" /> Queue
             {active.length > 0 && <span className="nav-count">{active.length}</span>}
           </div>
+          <div
+            className={`nav-item ${route.name === "settings" ? "active" : ""}`}
+            onClick={() => navigate({ name: "settings" })}
+          >
+            <span className="nav-dot" /> Settings
+          </div>
 
           <div className="nav-label">Channels</div>
           {channels.map((channel) => (
@@ -134,7 +141,9 @@ export function App() {
                       ? "Needs review"
                       : route.name === "queue"
                         ? "Queue"
-                        : route.name === "channel"
+                        : route.name === "settings"
+                          ? "Settings"
+                          : route.name === "channel"
                           ? route.slug
                           : ""}
             </b>
@@ -182,6 +191,7 @@ export function App() {
         {route.name === "project" && (
           <ProjectView id={route.id} notify={notify} navigate={navigate} />
         )}
+        {route.name === "settings" && <Settings notify={notify} />}
         {(route.name === "review" || route.name === "queue") && (
           <Dashboard
             projects={route.name === "review" ? review : active}
@@ -226,6 +236,9 @@ export function App() {
         </button>
         <button className={route.name === "queue" ? "active" : ""} onClick={() => navigate({ name: "queue" })}>
           Queue
+        </button>
+        <button className={route.name === "settings" ? "active" : ""} onClick={() => navigate({ name: "settings" })}>
+          Settings
         </button>
       </nav>
 

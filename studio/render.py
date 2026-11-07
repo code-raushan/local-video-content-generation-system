@@ -19,7 +19,8 @@ def _public_dir(project_id: str) -> Path:
 
 
 def build_props(project: dict[str, Any], storyboard: dict[str, Any],
-                channel: dict[str, Any], mix_wav: Path) -> dict[str, Any]:
+                channel: dict[str, Any], mix_wav: Path,
+                loop_image: Path | None = None) -> dict[str, Any]:
     project_id = project["id"]
     public = _public_dir(project_id)
     source_dir = ROOT / "projects" / project["slug"]
@@ -72,6 +73,13 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
     audio_dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(mix_wav, audio_dest)
 
+    loop_prop = None
+    if loop_image and loop_image.exists():
+        loop_dest = public / "loop" / "frame.jpg"
+        loop_dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(loop_image, loop_dest)
+        loop_prop = f"projects/{project_id}/loop/frame.jpg"
+
     brand = channel.get("brand") or {}
     props = {
         "width": storyboard.get("width", 1080),
@@ -84,6 +92,7 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
         "channel": channel.get("name", channel["slug"]),
         "palette": channel_palette(channel),
         "scenes": scenes,
+        "loopImage": loop_prop,
         "safeArea": brand.get("safe_area") or {"top": 220, "bottom": 320},
         "audio": {"mix": f"projects/{project_id}/audio/mix.wav"},
     }

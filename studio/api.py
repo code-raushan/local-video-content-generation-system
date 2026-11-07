@@ -1,18 +1,21 @@
 """FastAPI app: JSON API + built studio UI."""
 from __future__ import annotations
 
+import base64
 import json
+import os
+import secrets
 import time
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import db, ideas, notify, pipeline
+from . import automation, db, ideas, models, notify, pipeline
 from .config import (
     ROOT,
     WEB_DIST,
@@ -24,6 +27,35 @@ from .config import (
 from .util import available_ram_gb, free_gb, read_json
 
 app = FastAPI(title="Local Reels Studio", version="0.2.0")
+
+
+@app.middleware("http")
+async def studio_auth(request: Request, call_next):
+    """Optional HTTP Basic auth for remote/Tailscale access.
+
+    Local use stays open when STUDIO_WEB_USER/PASSWORD are unset. Set both in
+    `.env` before exposing the studio beyond localhost.
+    """
+    user = os.getenv("STUDIO_WEB_USER", "")
+    password = os.getenv("STUDIO_WEB_PASSWORD", "")
+    if not (user and password) or request.method == "OPTIONS":
+        return await call_next(request)
+    header = request.headers.get("authorization", "")
+    if not header.startswith("Basic "):
+        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Studio"'})
+    try:
+        decoded = base64.b64decode(header[6:]).decode("utf-8")
+        supplied_user, _, supplied_password = decoded.partition(":")
+    except Exception:  # noqa: BLE001
+        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Studio"'})
+    if not (
+        secrets.compare_digest(supplied_user, user)
+        and secrets.compare_digest(supplied_password, password)
+    ):
+        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Studio"'})
+    return await call_next(request)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -38,6 +70,8 @@ def _startup() -> None:
     db.init_db()
     db.sync_channels()
     pipeline.RUNNER.start()
+    automation.start_scheduler()
+    notify.start_poller()
     # Resume anything that was queued before a restart.
     for row in db.query("SELECT id FROM projects WHERE status='queued' ORDER BY created_at"):
         pipeline.RUNNER.enqueue(row["id"])
@@ -86,6 +120,26 @@ def health() -> dict[str, Any]:
             "ffmpeg": (ROOT / "var").exists(),
         },
     }
+
+
+@app.get("/api/telemetry")
+def telemetry() -> dict[str, Any]:
+    return pipeline.telemetry()
+
+
+@app.get("/api/models")
+def model_status() -> dict[str, Any]:
+    return models.status()
+
+
+@app.post("/api/models/{model_id}/install")
+def install_model(model_id: str) -> dict[str, Any]:
+    try:
+        return models.start_install(model_id)
+    except KeyError:
+        raise HTTPException(404, "unknown model") from None
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @app.get("/api/channels")
@@ -292,6 +346,7 @@ def get_settings() -> dict[str, Any]:
 @app.put("/api/settings")
 def put_settings(body: SettingsPatch) -> dict[str, Any]:
     save_settings(body.data)
+    notify.start_poller()
     return settings()
 
 
@@ -313,6 +368,14 @@ def bench_results() -> dict[str, Any]:
     for path in sorted((ROOT / "var" / "bench").glob("*.json")):
         out[path.stem] = read_json(path)
     return out
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    icon = WEB_DIST / "favicon.svg"
+    if icon.exists():
+        return FileResponse(icon, media_type="image/svg+xml")
+    raise HTTPException(404, "favicon missing")
 
 
 if WEB_DIST.exists():

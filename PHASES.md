@@ -119,3 +119,29 @@ Colour jumps stay ≤ 4/255 and per-scene narration levels within 0.5 dB.
 3. Probe LTX-2.5 q4 once Hugging Face access is available; compare against 2.3.
 4. Verify Telegram; wire analytics and a hook/template bandit.
 5. Cross-channel fairness in the nightly batch.
+
+## P7 — Finish the cut — `[x]`
+
+- [x] Two-pass loop render: capture frame 0, use it as the tail card
+- [x] Loop SSIM 0.99 on the three newest reels (was 0.68–0.79)
+- [x] Deterministic caption handoff check at scene boundaries
+- [x] Auto-repair softest stills with a deep-focus FLUX retry (max 2)
+- [x] Critical QC warnings/failures block the master
+- [x] Adaptive LTX frame counts: 81 / 97 / 121 by scene duration
+
+**Verified on 24 GB:** 81-frame hero clip 381 s vs 121-frame 576 s; scene 04
+auto-repair 4.8 → 5.1; private-credit reel now QC 100.
+
+## P9 — Unattended and remote — `[x]`
+
+- [x] Optional HTTP Basic auth for remote UI/API
+- [x] Stage timing telemetry (`studio stats`, `/api/telemetry`)
+- [x] Cadence-based batch counts (`cadence.per_night`)
+- [x] launchd daemon + `caffeinate`
+- [x] Optional 01:00 nightly launchd job, guarded by the setting
+- [x] Background automation off by default in Settings
+- [x] Resume/retry preserves completed stages
+- [x] Optional Telegram approvals (not required)
+
+**Verified:** auth returns 401/200 correctly; nightly exits when disabled; plists pass
+`plutil -lint`; telemetry returns 117 completed stage jobs; settings page saves toggles.

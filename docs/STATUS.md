@@ -1,6 +1,6 @@
 # STATUS — build & test log
 
-Last updated: 2026-11-07
+Last updated: 2026-11-08
 
 ## Verified on this machine (M4 Pro, 24 GB)
 
@@ -88,6 +88,18 @@ QC threshold. q8 would be the plausible quality upgrade, but the selective pack 
 The 2.5 pack was removed on 2026-11-07, reclaiming ~27 GB. LTX-2.3 q4 remains the
 only video backend.
 
+## Phase 7 / 9 verification (2026-11-08)
+
+- Loop: **0.99 SSIM** on private credit, AI agents and review bottleneck.
+- Caption handoff: deterministic pass, no overlapping scene windows.
+- Soft-still repair: private-credit scene 04 auto-repaired **4.8 → 5.1**, final QC **100**.
+- Adaptive LTX: 81 frames **381 s** vs 121 frames **576 s** for the short agent hook.
+- Hard QC gate blocks critical warnings and failures before master.
+- Remote auth: 401 without credentials, 200 with Basic auth.
+- Telemetry: 117 completed stage jobs, exposed via `studio stats` / `/api/telemetry`.
+- Nightly automation is **off by default**; the scheduled script exits unless enabled.
+- Model installation is exposed in Settings → Models; installed models report Ready.
+
 ## Screenshots
 
 - `docs/screenshots/dashboard.jpg`
@@ -104,6 +116,8 @@ only video backend.
 - `docs/screenshots/reel-credit.jpg` — latest private-credit hook frame
 - `docs/screenshots/reel-agents.jpg` — latest AI-agent hook frame
 - `docs/screenshots/reel-review.jpg` — latest review-bottleneck hook frame
+- `docs/screenshots/settings.jpg` — enterprise Settings: automation, models, timings
+- `docs/screenshots/project-timing.jpg` — per-stage timers and production time
 
 ## What is still open
 
