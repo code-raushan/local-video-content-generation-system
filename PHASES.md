@@ -83,7 +83,10 @@ QC 90/100, 17 MB master.
 - [x] Subprocess isolation, file-backed logs, memory gate
 - [x] FastMetal-5B video backend — weights verified, 2 hero clips rendered
 - [x] LTX-2.3 image-to-video backend (q4 + Gemma 3 12B, 1 hero clip)
+- [x] `--hero-safe` hero framing: wide architecture/landscape, no people/hands/faces
+- [x] LTX I2V prompt engineering: single take, motion/atmosphere/camera paragraph
 - [ ] ACE-Step music backend
+- [ ] LTX-2.5 q4 probe (gated pack; needs HF auth)
 - [x] memory gates + Remotion concurrency 1; LTX low-RAM peaks at 15.6 GB
 
 **Verified:** 19.5 GB downloaded and sha256-checked. 121-frame clips take 73–81 s at
@@ -97,21 +100,22 @@ is the working path.
 - [x] 896×1600 FLUX stills + Lanczos/unsharp upscale
 - [x] AI clips sharpened on upscale (`unsharp + cas`)
 - [x] Remotion CRF 14; master is a stream copy, no second encode
-- [x] Minimal SFX profile: ambience bed + soft hook impact, no whoosh per cut
+- [x] Minimal SFX profile: hook impact only, no whoosh per cut
+- [x] Clean audio path: tonal score, no broadband noise bed, 65 Hz–16 kHz cleanup
 - [x] Narration clip fades + longer inter-scene gaps
 - [x] Automatic 3-seed colour-stability retry for generated clips
-- [x] QC: sharpness, intra-shot colour flicker, audio boundary jumps
+- [x] QC: sharpness, intra-shot colour flicker, per-scene narration continuity
 - [x] Per-channel `video_motifs` (money no longer uses data-center hero shots)
 - [x] 85% still sharpening + one hero clip to remove the softest shot
 - [x] Loop end card crossfades back to the opening frame
 
-**Result:** both benchmark reels pass; money 95/100, tech-ai 90/100; colour jumps
-7–9/255, audio jumps ≤ 4.8 dB, masters 41–52 MB.
+**Result:** five masters pass QC; the three newest are 90/100, 100/100 and 100/100.
+Colour jumps stay ≤ 4/255 and per-scene narration levels within 0.5 dB.
 
 ## Next actions
 
 1. Add an end card that crossfades to the first frame (loop SSIM > 0.85).
 2. Auto-regenerate soft scenes (QC flags them; the fix is manual `still:<id>`).
-3. LTX-2.3 image-to-video for composition-consistent hero shots.
+3. Probe LTX-2.5 q4 once Hugging Face access is available; compare against 2.3.
 4. Verify Telegram; wire analytics and a hook/template bandit.
 5. Cross-channel fairness in the nightly batch.

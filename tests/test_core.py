@@ -7,7 +7,7 @@ import pytest
 
 from studio import align, db, pipeline, writer
 from studio.config import load_channel
-from studio.schemas import Brief
+from studio.schemas import Brief, StoryboardScene
 
 
 def test_channels_are_data():
@@ -32,6 +32,32 @@ def test_local_script_is_structured():
         assert 1 <= len(scene.caption.split()) <= 4
         assert "{" not in scene.narration
     assert not any(ch.isdigit() for ch in " ".join(s.narration for s in script.scenes))
+
+
+def test_hero_safe_local_script_uses_wide_shot():
+    channel = load_channel("money")
+    template = channel["templates"]["mechanism"]
+    brief = Brief(topic="Why private credit is replacing bank loans", angle="mechanism", summary="")
+    script = writer._local_script(brief, channel, template, {
+        "target_seconds": 28, "hero_safe": True,
+    })
+    assert pipeline._hero_safe_visual(script.scenes[0].visual)
+    assert pipeline._hero_safe_visual("Wide empty data center aisle at night")
+    assert not pipeline._hero_safe_visual("Careful hands sort documents under a lamp")
+    assert not pipeline._hero_safe_visual("Macro close-up of a server rack interior")
+
+
+def test_ltx_i2v_prompt_is_a_positive_single_take():
+    scene = StoryboardScene(
+        id="scene_01", index=0, start=0, duration=5, narration="x", caption="X",
+        video_subject="wide empty marble bank lobby at dusk, no people",
+        motion_prompt="slow cinematic push in",
+    )
+    prompt = pipeline._ltx_i2v_prompt(scene, hero_safe=True)
+    assert "wide architectural or landscape" in prompt.lower()
+    assert "one continuous take" in prompt.lower()
+    assert "no people" not in prompt.lower()
+    assert prompt.count(".") >= 5
 
 
 def test_hook_scoring_prefers_specific():

@@ -252,7 +252,7 @@ def delete_project(project_id: str) -> dict[str, Any]:
     return {"ok": True}
 
 
-@app.get("/api/file")
+@app.api_route("/api/file", methods=["GET", "HEAD"])
 def get_file(path: str = Query(...)) -> FileResponse:
     candidate = (ROOT / path).resolve()
     projects_root = (ROOT / "projects").resolve()
@@ -263,7 +263,7 @@ def get_file(path: str = Query(...)) -> FileResponse:
     return FileResponse(candidate)
 
 
-@app.get("/api/projects/{project_id}/download")
+@app.api_route("/api/projects/{project_id}/download", methods=["GET", "HEAD"])
 def download(project_id: str) -> FileResponse:
     row = db.one(
         "SELECT path FROM artifacts WHERE project_id=? AND stage='master' AND kind='final' "
@@ -274,7 +274,14 @@ def download(project_id: str) -> FileResponse:
     path = ROOT / row["path"]
     if not path.exists():
         raise HTTPException(404, "file missing")
-    return FileResponse(path, media_type="video/mp4", filename=path.name)
+    # HEAD must succeed too: Safari and some download managers probe it first.
+    # A named file also avoids saving every export as the generic "final.mp4".
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        filename=f"{project_id}.mp4",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/api/settings")

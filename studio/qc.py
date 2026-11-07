@@ -160,32 +160,72 @@ def clip_sharpness(path: Path) -> float:
             return round(sum(i * c for i, c in enumerate(hist)) / max(1, sum(hist)), 1)
 
 
-def _rms_at(video: Path, at: float, before: bool) -> float | None:
-    start = max(0.0, at - 0.22) if before else at
+def _rms_window(video: Path, start: float, duration: float = 0.20) -> float | None:
     result = run([
-        "ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.3f}", "-t", "0.20",
-        "-i", str(video), "-af", "volumedetect", "-f", "null", "-",
+        "ffmpeg", "-hide_banner", "-nostats", "-ss", f"{max(0.0, start):.3f}",
+        "-t", f"{duration:.3f}", "-i", str(video), "-af", "volumedetect",
+        "-f", "null", "-",
     ], timeout=60)
     match = re.search(r"mean_volume:\s*(-?[0-9.]+) dB", result.stderr)
     return float(match.group(1)) if match else None
 
 
+def _file_rms(path: Path) -> float | None:
+    result = run([
+        "ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+        "-af", "volumedetect", "-f", "null", "-",
+    ], timeout=120)
+    match = re.search(r"mean_volume:\s*(-?[0-9.]+) dB", result.stderr)
+    return float(match.group(1)) if match else None
+
+
 def _audio_jumps(video: Path, scenes: list[dict[str, Any]]) -> tuple[float, list[str]]:
+    """Compare the actual narration level of adjacent scenes.
+
+    The mix has a deliberate 200-260 ms pause between scenes, so a window
+    straddling the cut measures silence-to-speech and reports a false jump.
+    Compare the per-scene narration stems instead; that is the level continuity
+    a viewer perceives. Fall back to a gap-aware mix window for old projects.
+    """
+    audio_dir = video.parent.parent / "audio"
+    levels: list[tuple[str, float]] = []
+    for scene in scenes:
+        stem = audio_dir / f"{scene.get('id', '')}.wav"
+        if stem.exists():
+            level = _file_rms(stem)
+            if level is not None:
+                levels.append((str(scene.get("id")), level))
+    if len(levels) >= 2:
+        worst = 0.0
+        offenders = []
+        for (_, before), (scene_id, after) in zip(levels, levels[1:]):
+            jump = abs(after - before)
+            if jump > worst:
+                worst = jump
+            if jump > 4.0:
+                offenders.append(f"{scene_id} {jump:.1f} dB")
+        return round(worst, 1), offenders
+
+    # Legacy projects without per-scene stems.
     worst = 0.0
     offenders = []
+    previous_words: list[dict[str, Any]] = []
     for scene in scenes:
-        at = float(scene.get("start", 0))
-        if at <= 0.2:
+        words = scene.get("words") or []
+        if not words:
+            previous_words = []
             continue
-        before = _rms_at(video, at, True)
-        after = _rms_at(video, at, False)
-        if before is None or after is None:
-            continue
-        jump = abs(after - before)
-        if jump > worst:
-            worst = jump
-        if jump > 7.0:
-            offenders.append(f"{scene['id']} {jump:.1f} dB")
+        after = _rms_window(video, float(words[0].get("start", 0)) + 0.10, 0.30)
+        if previous_words:
+            end = float(previous_words[-1].get("end", 0))
+            before = _rms_window(video, max(0.0, end - 0.40), 0.30)
+            if before is not None and after is not None:
+                jump = abs(after - before)
+                if jump > worst:
+                    worst = jump
+                if jump > 12.0:
+                    offenders.append(f"{scene['id']} {jump:.1f} dB")
+        previous_words = words
     return round(worst, 1), offenders
 
 

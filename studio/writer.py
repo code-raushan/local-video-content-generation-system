@@ -196,6 +196,17 @@ def _local_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any
             )
         )
 
+    # The local fallback cannot reason about shot safety; when the project asks
+    # for a hero-safe reel, make the hook an explicit wide establishing shot.
+    if options.get("hero_safe") and scenes:
+        hero_motifs = (
+            channel.get("brand", {}).get("hero_motifs")
+            or channel.get("brand", {}).get("video_motifs")
+            or []
+        )
+        if hero_motifs:
+            scenes[0].visual = f"{hero_motifs[0]}, {style}"
+
     # One CTA scene, kept short so it can double as the loop.
     cta = channel.get("defaults", {}).get("cta") or "Follow for the parts the headlines skip."
     if used + len(cta.split()) <= budget + 10:
@@ -287,7 +298,25 @@ def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
         "feedback": options.get("feedback") or "",
         "visual_style": channel.get("brand", {}).get("visual_style", ""),
         "motifs": channel.get("brand", {}).get("visual_motifs", []),
+        "hero_safe": bool(options.get("hero_safe")),
+        "visual_rule": (
+            "Every visual must belong to this channel's world and use the supplied "
+            "motifs. Never import a space from another industry."
+        ),
     }
+    if options.get("hero_safe"):
+        hero_visuals = (
+            channel.get("brand", {}).get("hero_motifs")
+            or channel.get("brand", {}).get("video_motifs")
+            or []
+        )
+        prompt["hero_visual"] = hero_visuals[0] if hero_visuals else ""
+        prompt["hero_instruction"] = (
+            "The first scene becomes an image-to-video hero clip. Use hero_visual as "
+            "the basis for scene 1: a wide architectural or landscape establishing "
+            "shot. No people, hands, faces, crowds, portraits, or close-ups of body "
+            "parts. Prefer an empty, geometric frame that a slow camera move can hold."
+        )
     data = llm.json_chat(SYSTEM, json.dumps(prompt, indent=2), temperature=0.8)
     scenes = []
     for i, scene in enumerate(data.get("scenes", [])):
@@ -320,6 +349,11 @@ def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
     hook = str(data.get("hook") or (hooks[0].text if hooks else scenes[0].narration))
     if not hooks:
         hooks = [Hook(text=hook, score=score_hook(hook, brief.topic))]
+    # Models often list a sharper alternative but leave a weaker line in "hook".
+    # Promote the best scored variant instead of shipping the model's first draft.
+    best_hook = max(hooks, key=lambda h: h.score)
+    if best_hook.score >= 4.0 and best_hook.score > score_hook(hook, brief.topic) + 0.15:
+        hook = best_hook.text
 
     budget = int(target * 2.6)
     total_words = sum(len(s.narration.split()) for s in scenes)
@@ -335,7 +369,10 @@ def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
         title=str(data.get("title") or brief.topic),
         hook=hook,
         hooks=sorted(hooks, key=lambda h: -h.score),
-        hook_score=score_hook(hook, brief.topic),
+        hook_score=round(
+            max(score_hook(hook, brief.topic), best_hook.score if hook == best_hook.text else 0.0),
+            2,
+        ),
         thesis=str(data.get("thesis") or brief.angle),
         cta=str(data.get("cta") or ""),
         scenes=scenes,

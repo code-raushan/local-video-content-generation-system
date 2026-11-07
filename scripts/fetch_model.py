@@ -9,11 +9,33 @@ from __future__ import annotations
 import hashlib
 import fnmatch
 import json
+import os
 import subprocess
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+
+def hf_token() -> str | None:
+    """Read a Hugging Face token from env or the standard CLI token file.
+
+    Gated repos (e.g. LTX-2.5 derivatives) return 401 without this. The token is
+    only sent to huggingface.co; the hf-mirror fallback is kept for ungated repos.
+    """
+    for name in ("HF_TOKEN", "HUGGINGFACE_HUB_TOKEN"):
+        value = os.environ.get(name)
+        if value:
+            return value.strip()
+    for path in (
+        Path.home() / ".cache" / "huggingface" / "token",
+        Path.home() / ".huggingface" / "token",
+    ):
+        if path.exists():
+            value = path.read_text().strip()
+            if value:
+                return value
+    return None
 
 
 def sha256(path: Path, chunk: int = 1 << 22) -> str:
@@ -29,9 +51,20 @@ def main() -> int:
     local = Path(sys.argv[2])
     local.mkdir(parents=True, exist_ok=True)
 
+    token = hf_token()
     api = f"https://huggingface.co/api/models/{repo}?blobs=true"
-    with urllib.request.urlopen(api, timeout=60) as response:
+    request = urllib.request.Request(
+        api, headers={"Authorization": f"Bearer {token}"} if token else {}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
         data = json.load(response)
+    if data.get("gated") and not token:
+        print(
+            f"{repo} is gated. Run `hf auth login`, accept the model terms, "
+            "or export HF_TOKEN before downloading.",
+            file=sys.stderr,
+        )
+        return 2
 
     files = data.get("siblings", [])
     includes = sys.argv[3:]
@@ -76,8 +109,14 @@ def main() -> int:
             "--retry-wait=5", "--max-tries=0",
             "--timeout=60", "--connect-timeout=30",
             "--lowest-speed-limit=0",
-            "-d", str(dest.parent), "-o", dest.name, url, mirror,
+            "-d", str(dest.parent), "-o", dest.name,
         ]
+        if token:
+            # Never send the token to the third-party mirror.
+            cmd.append(f"--header=Authorization: Bearer {token}")
+            cmd.append(url)
+        else:
+            cmd.extend([url, mirror])
         result = subprocess.run(cmd)
         if result.returncode != 0:
             print(f"FAILED: {name}", file=sys.stderr)

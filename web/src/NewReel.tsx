@@ -22,6 +22,7 @@ export function NewReel({
   const [idea, setIdea] = useState("");
   const [template, setTemplate] = useState("");
   const [seconds, setSeconds] = useState(28);
+  const [heroSafe, setHeroSafe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [ideasBusy, setIdeasBusy] = useState(false);
@@ -40,7 +41,7 @@ export function NewReel({
         channel: channel.slug,
         idea: idea.trim(),
         template: activeTemplate,
-        options: { target_seconds: seconds },
+        options: { target_seconds: seconds, hero_safe: heroSafe },
       });
       notify("Production queued");
       onCreated(project);
@@ -199,6 +200,29 @@ export function NewReel({
                 </button>
               ))}
             </div>
+
+            <div className="divider" />
+            <label
+              className="row"
+              style={{ alignItems: "flex-start", gap: 10, cursor: "pointer" }}
+            >
+              <input
+                type="checkbox"
+                checked={heroSafe}
+                onChange={(event) => setHeroSafe(event.target.checked)}
+                style={{ marginTop: 2 }}
+              />
+              <span>
+                <span style={{ fontSize: 12.5, fontWeight: 600 }}>Hero-safe shot</span>
+                <span
+                  className="tiny faint"
+                  style={{ display: "block", marginTop: 3, lineHeight: 1.45 }}
+                >
+                  Wide architecture or landscape, no people, hands or faces. Recommended
+                  for LTX image-to-video.
+                </span>
+              </span>
+            </label>
           </div>
         </div>
 

@@ -92,6 +92,7 @@ def kokoro_tts(text: str, out_wav: Path, cfg: dict[str, Any]) -> float:
         raw = files[0]
         check([
             "ffmpeg", "-y", "-loglevel", "error", "-i", str(raw),
+            "-af", "highpass=f=70,acompressor=threshold=-20dB:ratio=2.0:attack=15:release=200",
             "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(out_wav),
         ], timeout=120)
     return media_duration(out_wav)

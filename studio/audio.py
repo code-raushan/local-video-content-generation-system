@@ -39,6 +39,8 @@ def _reverb(signal: np.ndarray, decay: float = 1.6, mix: float = 0.28,
     n = int(decay * sr)
     ir = rng.normal(0, 1, n).astype(np.float32) * np.exp(-np.linspace(0, 6, n)).astype(np.float32)
     ir[: int(0.01 * sr)] *= np.linspace(0, 1, int(0.01 * sr))
+    # A dark, smooth tail: a raw noise IR puts broadband hiss under the voice.
+    ir = np.convolve(ir, np.ones(32, dtype=np.float32) / 32, mode="same")
     ir /= np.sqrt(np.sum(ir ** 2)) or 1.0
     size = 1
     while size < signal.size + n:
@@ -96,14 +98,11 @@ def build_music(path: Path, duration: float, *, bpm: int = 96, mood: str = "cine
             pulse[s:e] += tone * env * 0.5
         pos += beat * 2
 
-    # airy texture
-    rng = np.random.default_rng(3)
-    air = rng.normal(0, 1, n).astype(np.float32)
-    air = np.convolve(air, np.ones(600, dtype=np.float32) / 600, mode="same")
-    air *= 0.05 * np.sin(2 * np.pi * t / 9.0) ** 2
-
-    mono = music * 0.55 + pulse * 0.5 * energy + air
-    mono = _reverb(mono, decay=2.2, mix=0.32)
+    # Tonal bed only. The old filtered-white-noise "air" layer was audible as hiss.
+    mono = music * 0.55 + pulse * 0.5 * energy
+    mono = _reverb(mono, decay=2.2, mix=0.18)
+    # Keep the score below the sibilance band so narration stays clean.
+    mono = np.convolve(mono, np.ones(12, dtype=np.float32) / 12, mode="same").astype(np.float32)
 
     # stereo width via a tiny delay
     delay = int(0.012 * SR)
@@ -174,13 +173,13 @@ def _riser(duration: float = 2.0) -> np.ndarray:
 
 
 def _ambience(duration: float = 8.0) -> np.ndarray:
-    """Soft, low-frequency room-tone bed so hard cuts in picture have a soft soundbed."""
+    """Tonal room tone. No broadband noise; this must never read as hiss."""
     n = int(duration * SR)
-    rng = np.random.default_rng(23)
-    noise = rng.normal(0, 1, n).astype(np.float32)
-    low = np.convolve(noise, np.ones(260, dtype=np.float32) / 260, mode="same").astype(np.float32)
-    slow = np.sin(2 * np.pi * np.arange(n) / SR / 11.0).astype(np.float32) * 0.15
-    return low + slow + 0.05
+    t = np.arange(n, dtype=np.float32) / SR
+    return (
+        0.60 * np.sin(2 * np.pi * 48 * t)
+        + 0.22 * np.sin(2 * np.pi * 96 * t)
+    ).astype(np.float32) * 0.08
 
 
 def build_sfx(path: Path, events: list[dict[str, Any]], duration: float) -> Path:
@@ -210,11 +209,12 @@ def build_mix(narration: Path, music: Path, sfx: Path, out: Path) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     filter_complex = (
         "[0:a]asplit=2[nar][sc];"
-        "[1:a]volume=0.16[mus];"
+        "[1:a]volume=0.12[mus];"
         "[mus][sc]sidechaincompress=threshold=0.03:ratio=6:attack=8:release=320[duck];"
         "[duck][nar]amix=inputs=2:normalize=0[bed];"
         "[2:a]volume=0.55[fx];"
         "[bed][fx]amix=inputs=2:normalize=0,"
+        "highpass=f=65,lowpass=f=16000,"
         "loudnorm=I=-16:TP=-1.5:LRA=9,alimiter=limit=0.97[aout]"
     )
     check([

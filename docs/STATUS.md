@@ -1,6 +1,6 @@
 # STATUS — build & test log
 
-Last updated: 2026-11-06
+Last updated: 2026-11-07
 
 ## Verified on this machine (M4 Pro, 24 GB)
 
@@ -26,9 +26,15 @@ Last updated: 2026-11-06
 | "Nvidia's Real AI Moat" | tech-ai / contrarian | 47.3 s | **12 min** | 95 | 47 MB master, 1 hero clip |
 | "Subscriptions did not win because they were cheaper" | money / mechanism | 36.6 s | **11 min** | 95 | 35 MB master, 1 hero clip, sourced McKinsey/RevenueCat claims |
 | "Why AI data centers are moving to the desert" | tech-ai / mechanism | 42.0 s | **~30 min** (LTX retries) | 95 | 70 MB master, 1 LTX I2V hero clip |
+| "Private credit isn't replacing banks" | money / mechanism | 39.9 s | ~12 min | 90 | 47 MB master, hero-safe marble-lobby LTX shot |
+| "More tools can make an AI agent worse" | tech-ai / contrarian | 40.0 s | ~13 min | 100 | 44 MB master, hero-safe data-center LTX shot |
+| "AI did not remove the bottleneck" | tech-ai / mechanism | 39.6 s | ~13 min | 100 | 39 MB master, hero-safe data-center LTX shot |
 
 Projects: `projects/20261105-why-nvidia-dominates-ai-infrastructure-c738/`,
-`projects/20261106-why-on-prem-software-quietly-loses-to-su-9041/`
+`projects/20261106-why-on-prem-software-quietly-loses-to-su-9041/`,
+`projects/20261107-why-private-credit-is-quietly-replacing-7c74/`,
+`projects/20261107-why-ai-agents-get-worse-when-you-give-th-567a/`,
+`projects/20261107-why-ai-coding-tools-create-a-review-bott-5359/`
 
 ## Stage timings (hero-clip run)
 
@@ -65,6 +71,18 @@ concurrency 1 keep the 24 GB ceiling safe.
   animates wide/architectural shots well and **warps hands/faces**, so hero frames
   must avoid people and body parts.
 - LTX 121-frame takes ~9.5 min and up to two seeds are tried. Set `hero_shots: 1`.
+- LTX I2V prompts now follow Lightricks' image-to-video guidance: one continuous
+  take, 4–8 present-tense sentences, a single camera move with an end state, subtle
+  atmosphere/light motion, and a stable hold. The prompt describes what changes, not
+  the still again.
+- **`--hero-safe`** forces hero frames into channel architecture/landscape motifs,
+  with no people, hands, faces or crowds. It also tells the writer to use the channel
+  `hero_motifs` and makes the storyboard swap unsafe close-ups.
+- **Audio is clean.** The synth score is tonal only; the old filtered-white-noise
+  "air" and noise ambience were removed. Kokoro gets a 70 Hz high-pass and gentle
+  compression; the mix gets 65 Hz–16 kHz cleanup and loudnorm. QC now compares
+  per-scene narration stems, not silence-to-speech gaps, so it no longer reports
+  false 10–29 dB "jumps".
 
 ## Screenshots
 
@@ -76,26 +94,23 @@ concurrency 1 keep the 24 GB ceiling safe.
 - `docs/screenshots/mobile.jpg`
 - `docs/screenshots/reel.jpg` — contact sheet of the hero-clip cut
 - `docs/screenshots/ltx-desert.jpg` — LTX-2.3 I2V hero clip in the new desert reel
+- `docs/screenshots/hero-safe-credit.jpg` — hero-safe money reel
+- `docs/screenshots/hero-safe-agents.jpg` — hero-safe AI-agent reel
+- `docs/screenshots/hero-safe-review.jpg` — hero-safe review-bottleneck reel
 
 ## What is still open
 
-1. **Loop score** — 0.63–0.70 SSIM; the final scene does not echo the opening frame.
-   A branded end card that crossfades to frame one would fix it.
-2. **Soft AI clips** — full-spatial 121 frames exceeds 24 GB, so FastMetal runs
-   `--fast-spatial`. It is sharper than before but still softer than FLUX stills.
-   A dedicated upscaler or LTX image-to-video is the next step.
-3. **Soft-scene auto-repair** — QC flags low-detail scenes, but regeneration is still
-   a manual `--scope still:<id>` call.
-2. **Pacing** — QC passes because b-roll splits long scenes, but a 8 s narration still
-   means a single caption sits for 8 s. Word budget + critic help; scene splitting
-   would be better.
-3. **Remote verification** — launchd/Telegram/rclone code exists; needs a bot token
+1. **Loop score** — 0.68–0.79 SSIM; the final scene does not always echo the opening
+   frame. A stronger end-card-to-frame-one match is the next visual fix.
+2. **Soft non-hero stills** — QC flags some macro/shallow-depth-of-field scenes.
+   Hero frames are now safe and sharp; non-hero scene repair is still manual
+   (`--scope still:<id>`).
+3. **Pacing** — long narration can leave one caption on screen too long; b-roll
+   splits help, but scene-level word budgets would be better.
+4. **Remote verification** — launchd/Telegram/rclone code exists; needs a bot token
    and `rclone config` to test end to end.
-4. **Analytics loop** — no IG/YouTube ingest or hook/template bandit yet.
-5. **Colour-flicker QC** — the strobe was caught by eye, not by the automated report.
-   A per-frame hue-variance check would make this a hard gate.
-6. **Image-to-video** — done with LTX-2.3 q4 + Gemma 3 12B. Deep-focus FLUX prompts
-   are now the default. Remaining: avoid hands/faces in hero frames and shorten the
-   LTX retry loop.
+5. **Analytics loop** — no IG/YouTube ingest or hook/template bandit yet.
+6. **LTX-2.5** — runtime supports it, but the q4 pack is gated and needs HF auth;
+   not tested yet. LTX-2.3 q4 remains the working default.
 7. **Provider capacity** — `prefill_cap_refused` is upstream admission control; the
    LLM client backs off 30/60/120 s and video reviews should use 15 s windows.

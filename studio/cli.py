@@ -44,7 +44,8 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     checks.append((models["kokoro"], "Kokoro 82M (local voice)", "python scripts/fetch_model.py mlx-community/Kokoro-82M-8bit models/Kokoro-82M-8bit"))
     checks.append((models["whisper"], "Whisper turbo (word timing)", "python scripts/fetch_model.py mlx-community/whisper-large-v3-turbo-asr-fp16 models/whisper-large-v3-turbo"))
     checks.append((models["flux"], "FLUX.2 klein 4B (keyframes)", "python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-klein-4b-4bit"))
-    checks.append((models["fastmetal"], "FastMetal 5B (hero video)", "python scripts/fetch_model.py FastVideo/FastMetal-5B-QAD models/FastMetal-5B-QAD"))
+    checks.append((models.get("ltx"), "LTX-2.3 I2V (hero video)", "install services/ltx-2-mlx + models/ltx-2.3-q4"))
+    checks.append((models["fastmetal"], "FastMetal 5B (fallback video)", "python scripts/fetch_model.py FastVideo/FastMetal-5B-QAD models/FastMetal-5B-QAD"))
     checks.append((llm.available(), "LLM API (script quality)", "set STUDIO_LLM_BASE_URL / API_KEY / MODEL"))
     checks.append((research.available(), "Research API (verified claims)", "set STUDIO_RESEARCH_API_KEY"))
     checks.append((free_gb() > 15, f"Disk {free_gb():.0f} GB free", "free space or move models to an SSD"))
@@ -228,10 +229,12 @@ def cmd_batch(args: argparse.Namespace) -> int:
     db.sync_channels()
     proposals = ideas.generate(args.channel, args.count)
     made = []
+    options = {"target_seconds": args.seconds} if args.seconds else {}
+    if args.hero_safe:
+        options["hero_safe"] = True
     for item in proposals[: args.count]:
         project = pipeline.create_project(
-            args.channel, item["title"], args.template,
-            {"target_seconds": args.seconds} if args.seconds else {},
+            args.channel, item["title"], args.template, options,
         )
         if args.queue:
             db.execute("UPDATE projects SET status='queued', updated_at=? WHERE id=?",
@@ -246,10 +249,10 @@ def cmd_batch(args: argparse.Namespace) -> int:
 def cmd_new(args: argparse.Namespace) -> int:
     db.init_db()
     db.sync_channels()
-    project = pipeline.create_project(
-        args.channel, args.idea, args.template,
-        {"target_seconds": args.seconds} if args.seconds else {},
-    )
+    options = {"target_seconds": args.seconds} if args.seconds else {}
+    if args.hero_safe:
+        options["hero_safe"] = True
+    project = pipeline.create_project(args.channel, args.idea, args.template, options)
     print(f"created {BOLD}{project['id']}{RESET} · {project['template']}")
     if not args.no_start:
         pipeline.RUNNER.enqueue(project["id"])
@@ -414,6 +417,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=3)
     p.add_argument("--template")
     p.add_argument("--seconds", type=float)
+    p.add_argument(
+        "--hero-safe",
+        action="store_true",
+        help="force hero clips into wide architecture/landscape shots (no people/hands/faces)",
+    )
     p.add_argument("--queue", action="store_true", help="mark them queued for the daemon")
     p.set_defaults(func=cmd_batch)
 
@@ -428,6 +436,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--idea", required=True)
     p.add_argument("--template")
     p.add_argument("--seconds", type=float)
+    p.add_argument(
+        "--hero-safe",
+        action="store_true",
+        help="force hero clips into wide architecture/landscape shots (no people/hands/faces)",
+    )
     p.add_argument("--no-start", action="store_true")
     p.set_defaults(func=cmd_new)
 

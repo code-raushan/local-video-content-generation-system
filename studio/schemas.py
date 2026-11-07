@@ -76,6 +76,7 @@ class StoryboardScene(BaseModel):
     visual_type: Literal["still", "ai_video"] = "still"
     image_prompt: str = ""
     video_prompt: str = ""
+    video_subject: str = ""
     motion_prompt: str = "slow cinematic push in"
     transition: Literal["cut", "fade", "wipe", "zoom"] = "fade"
     words: list[SceneWord] = Field(default_factory=list)
@@ -94,6 +95,7 @@ class Storyboard(BaseModel):
     height: int = 1920
     fps: int = 30
     total_duration: float = 0.0
+    hero_safe: bool = False
     scenes: list[StoryboardScene]
     audio: dict[str, Any] = Field(default_factory=dict)
     brand: dict[str, Any] = Field(default_factory=dict)

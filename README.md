@@ -218,7 +218,8 @@ studio doctor
 ✓ Kokoro 82M (local voice)
 ✓ Whisper turbo (word timing)
 ✓ FLUX.2 klein 4B (keyframes)
-! FastMetal 5B (hero video)   → python scripts/fetch_model.py ...
+✓ LTX-2.3 I2V (hero video)   → services/ltx-2-mlx + models/ltx-2.3-q4
+! FastMetal 5B (fallback)     → python scripts/fetch_model.py ...
 ✓ LLM API (script quality)
 ✓ Research API (verified claims)
 ✓ Disk 101 GB free
@@ -376,25 +377,33 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 
 ### Video
 
-- **FastMetal-5B** (Wan 2.2 TI2V, INT8 QAT, DMD2 3-step) via the native MLX runtime.
+- **LTX-2.3 q4 image-to-video** is the default hero backend. It conditions on the
+  approved still, so the composition survives the cut.
 - **One hero clip per reel by default** (`defaults.hero_shots`); everything else is
-  sharp stills + camera motion. Two clips are possible but soften the reel.
+  sharp stills + designed camera motion.
 - 121 frames at 24 fps, 704×1280, then loop/trim to the scene duration and upscale.
-- Measured here: **73–81 s per 5 s clip**, ~19.3 GB peak, zero swaps. Up to three
-  seeds are sampled and the most colour-stable take is kept.
-- Weights are 19.5 GB. Without them the motion stage logs a warning and uses stills.
-- Text-to-video is prompt-sensitive. Wide, empty, environmental shots are stable;
-  macro/close-up prompts can hallucinate hands and produce colour strobing. Every
-  hero scene gets a dedicated `video_prompt` and the channel supplies `video_motifs`
-  (wide aisles, empty halls, corridors) to keep clips stable.
-- LTX-2.3 image-to-video and ACE-Step music are planned adapters, not shipped.
+- Measured here: **~10 min per 5 s LTX clip**, ~15.6 GB peak, zero swaps.
+- **`--hero-safe`** forces hero scenes into wide architecture/landscape motifs with
+  no people, hands, faces or crowds. It also makes the writer use the channel's
+  `hero_motifs` and the storyboard swap any unsafe visual for a safe motif.
+  Use it for every LTX reel: LTX handles buildings, landscapes and objects well,
+  but warps hands and faces.
+- LTX I2V prompts are engineered as one continuous 4–8 sentence paragraph:
+  shot, atmosphere, a single present-tense camera move with an end state, subtle
+  light/dust motion, and a stable hold. The prompt describes what changes; the
+  still already defines what is in frame.
+- **FastMetal-5B** (Wan 2.2 T2V) remains a fallback, not the default.
+- Without a video backend the motion stage logs a warning and uses stills.
 
 ### Edit and audio
 
 - **Remotion** composition: 1080×1920, 30 fps, authored caption per scene with
   word-synced highlighting, progress bar, beat labels, grain, vignette, safe areas.
-- **ffmpeg** mix: narration + music ducked with `sidechaincompress`, a soft ambience
-  bed, minimal SFX, loudnorm to −16 LUFS / −1.5 dBTP, AAC 192k/48 kHz.
+- **ffmpeg** mix: narration + a tonal score at a constant low level, minimal SFX,
+  high-pass 65 Hz / low-pass 16 kHz, loudnorm to −16 LUFS / −1.5 dBTP, AAC 192k/48 kHz.
+- The score has **no broadband noise bed**. The old filtered-white-noise “air” layer
+  and noise ambience were removed; quiet passages are silent, not hissy.
+- Kokoro output gets a gentle 70 Hz high-pass and 2:1 compressor before mixing.
 - Remotion renders at **CRF 14**; the master is a **stream copy**, not a second encode.
 - Output sidecars: cover, SRT, caption, hashtags, manifest.
 
@@ -434,9 +443,9 @@ studio bench [--full] [--video] [--no-images]
 studio bench-llm [--models m1,m2] [--apply]
 
 studio ideas --channel tech-ai --n 6
-studio batch --channel tech-ai --count 3 [--queue]
+studio batch --channel tech-ai --count 3 [--queue] [--hero-safe]
 studio new --channel tech-ai --idea "Why Nvidia dominates AI infrastructure" \
-            [--template contrarian] [--seconds 28] [--no-start]
+            [--template contrarian] [--seconds 28] [--hero-safe] [--no-start]
 studio run <project>
 studio status [<project>]
 studio approve <project> --gate a|b [--feedback "..."]
@@ -551,7 +560,7 @@ Do not expose the API publicly without adding authentication. The default bind i
 | Safe area | configured safe area missing |
 | Scene detail | a non-CTA scene is < 55% of median sharpness |
 | Colour strobing | intra-shot mean-RGB jump > 35/255 |
-| Audio cuts | > 7 dB RMS jump at a scene boundary |
+| Audio cuts | > 4 dB narration-level jump between scenes (falls back to a gap-aware mix check) |
 
 A passing report is required before the master in the default flow; warnings are shown
 at Gate B.
@@ -715,8 +724,17 @@ Two real masters from this repo (media is gitignored, screenshots only):
   claims, QC 95, 11 min.
 - **tech-ai / mechanism** — "Why AI data centers are moving to the desert", 42.0 s,
   70 MB, **1 LTX I2V hero clip**, QC 95, ~30 min for the first LTX run.
+- **money / mechanism** — "Private credit isn’t replacing banks — it’s changing who
+  funds the loan", 39.9 s, 47 MB, hero-safe marble-lobby LTX shot, QC 90.
+- **tech-ai / contrarian** — "More tools can make an AI agent worse", 40.0 s, 44 MB,
+  hero-safe data-center LTX shot, QC 100.
+- **tech-ai / mechanism** — "AI did not remove the bottleneck. It moved it",
+  39.6 s, 39 MB, hero-safe data-center LTX shot, QC 100.
 
 ![Money channel benchmark](docs/screenshots/bench-money.jpg)
+
+The three newest hero-safe reels are in `docs/screenshots/hero-safe-credit.jpg`,
+`hero-safe-agents.jpg` and `hero-safe-review.jpg`.
 
 See [`docs/STATUS.md`](docs/STATUS.md) for model state, open work and exact blockers.
 

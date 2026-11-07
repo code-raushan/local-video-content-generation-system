@@ -169,7 +169,11 @@ export function ProjectView({
         </div>
         <div className="row">
           {final ? (
-            <a className="btn btn-primary" href={downloadUrl(detail.id)}>
+            <a
+              className="btn btn-primary"
+              href={downloadUrl(detail.id)}
+              download={`${detail.id}.mp4`}
+            >
               Download master
             </a>
           ) : null}
@@ -588,7 +592,11 @@ export function ProjectView({
                 </div>
                 <div className="spacer" />
                 {final ? (
-                  <a className="btn btn-primary" href={downloadUrl(detail.id)}>
+                  <a
+                    className="btn btn-primary"
+                    href={downloadUrl(detail.id)}
+                    download={`${detail.id}.mp4`}
+                  >
                     Download MP4
                   </a>
                 ) : null}

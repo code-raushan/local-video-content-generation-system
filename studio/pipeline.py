@@ -56,6 +56,48 @@ GATES = {"gate_a": "a", "gate_b": "b"}
 
 HEAVY = {"mflux", "fastmetal", "ltx", "acestep", "mlx"}
 
+# A hero clip is only as good as the still it is conditioned on. LTX I2V preserves
+# architecture and landscapes well, but warps hands, faces and crowds. `--hero-safe`
+# keeps the hero shot in the first category.
+_UNSAFE_HERO = re.compile(
+    r"\b(hands?|fingers?|people|persons?|faces?|portraits?|men|women|man|woman|"
+    r"child|children|crowd|workers?|executives?|traders?|figures?|silhouettes?)\b",
+    re.I,
+)
+_NEGATED_HERO = re.compile(
+    r"\b(?:no|without|zero)\s+(?:people|persons?|hands?|faces?|crowds?|figures?|"
+    r"silhouettes?|workers?|executives?|traders?|children?|child|men|women|man|woman)\b",
+    re.I,
+)
+_CLOSEUP = re.compile(r"\b(close[- ]?up|macro|extreme close|detail shot)\b", re.I)
+_WIDE_HERO = re.compile(
+    r"\b(wide|aerial|landscape|architecture|architectural|building|skyline|facade|"
+    r"hall|corridor|aisle|substation|power plant|solar|desert|city|street|highway|"
+    r"bridge|tower|warehouse|factory|data cent(?:er|re)|server room|control room|"
+    r"trading floor|lobby|terminal|port|rooftop|industrial)\b",
+    re.I,
+)
+
+
+def _hero_safe_visual(text: str) -> bool:
+    """True when a visual prompt is a wide architectural/landscape shot."""
+    cleaned = _NEGATED_HERO.sub("", text or "")
+    return bool(
+        cleaned
+        and _WIDE_HERO.search(cleaned)
+        and not _CLOSEUP.search(cleaned)
+        and not _UNSAFE_HERO.search(cleaned)
+    )
+
+
+def _safe_hero_motifs(channel: dict[str, Any]) -> list[str]:
+    brand = channel.get("brand") or {}
+    candidates = brand.get("hero_motifs") or brand.get("video_motifs") or []
+    safe = [m for m in candidates if _hero_safe_visual(m)]
+    return safe or candidates or [
+        "wide architectural establishing shot at dusk, empty scene, no people"
+    ]
+
 
 # --------------------------------------------------------------------------- context
 
@@ -208,6 +250,8 @@ def stage_storyboard(ctx: Ctx) -> None:
     brand = ctx.channel.get("brand") or {}
     video_motifs = brand.get("video_motifs") or []
     motion_backend = settings()["backends"].get("motion", "none")
+    hero_safe = bool(ctx.options.get("hero_safe"))
+    safe_hero_motifs = _safe_hero_motifs(ctx.channel) if hero_safe else []
 
     scenes = []
     default_heroes = int((ctx.channel.get("defaults") or {}).get("hero_shots", 1))
@@ -221,9 +265,35 @@ def stage_storyboard(ctx: Ctx) -> None:
         next_start = spans[i + 1][0] if i + 1 < len(spans) else end
         duration = max(1.6, next_start - start)
         visual_type = "ai_video" if i in hero_indices else "still"
-        transition = "zoom" if scene.visual_type == "ai_video" or i == 0 else "fade"
+        transition = "zoom" if visual_type == "ai_video" or i == 0 else "fade"
         if ctx.template.get("cut_style") == "hard":
             transition = "cut" if i else "zoom"
+
+        # Hero-safe reels keep the approved still in wide architecture/landscape
+        # territory: no people, hands, faces, or macro body-part shots. If the
+        # writer chose a close-up, swap in a channel hero motif for this scene.
+        visual = scene.visual
+        image_prompt = art.prompt_for(
+            {"visual": visual},
+            brand.get("visual_style", "cinematic editorial photography"),
+        )
+        video_motif = video_motifs[i % len(video_motifs)] if video_motifs else ""
+        if hero_safe and i in hero_indices:
+            if not _hero_safe_visual(visual):
+                visual = safe_hero_motifs[i % len(safe_hero_motifs)]
+                image_prompt = art.prompt_for(
+                    {"visual": visual},
+                    brand.get("visual_style", "cinematic editorial photography"),
+                )
+            image_prompt += " Empty scene, no people, no hands, no faces."
+            video_motif = visual
+        video_prompt = (
+            f"{video_motif}. "
+            + ("Wide architectural or landscape establishing shot. " if hero_safe else "")
+            + "Empty scene, no people, no hands, no faces, no text, no logos. "
+            "Slow dolly forward, stable exposure, cinematic film grain."
+        ) if (visual_type == "ai_video" and video_motif) else ""
+
         scenes.append({
             "id": scene.id,
             "index": i,
@@ -233,15 +303,9 @@ def stage_storyboard(ctx: Ctx) -> None:
             "caption": scene.caption,
             "beat": scene.beat,
             "visual_type": visual_type,
-            "image_prompt": art.prompt_for(
-                {"visual": scene.visual},
-                brand.get("visual_style", "cinematic editorial photography"),
-            ),
-            "video_prompt": (
-                f"{video_motifs[i % len(video_motifs)]}. Empty scene, no people, "
-                "no hands, no text, no logos. Slow dolly forward, stable exposure, "
-                "cinematic film grain."
-            ) if (visual_type == "ai_video" and video_motifs) else "",
+            "image_prompt": image_prompt,
+            "video_prompt": video_prompt,
+            "video_subject": video_motif or visual,
             "motion_prompt": scene.motion_prompt,
             "transition": transition,
             "words": words[i] if i < len(words) else [],
@@ -259,6 +323,7 @@ def stage_storyboard(ctx: Ctx) -> None:
         "height": settings()["render"]["height"],
         "fps": settings()["render"]["fps"],
         "total_duration": round(scenes[-1]["start"] + scenes[-1]["duration"], 3),
+        "hero_safe": hero_safe,
         "scenes": scenes,
         "audio": {
             "narration": rel(ctx.dir / "audio/narration.wav"),
@@ -374,10 +439,95 @@ def stage_stills(ctx: Ctx) -> None:
     ctx.report(1.0, f"{len(storyboard.scenes)} keyframes", force=True)
 
 
+def _clean_subject(text: str) -> str:
+    """Turn a motif into a positive noun phrase for an I2V prompt."""
+    text = re.sub(r"\s+", " ", text or "").strip().rstrip(".")
+    # I2V prompts work better when they describe what is present, not a list of
+    # negations. The still already guarantees an empty frame.
+    text = re.sub(
+        r",?\s*\b(?:no|without|zero)\s+(?:people|persons?|hands?|faces?|text|logos?|"
+        r"watermarks?|captions?|signage)\b",
+        "",
+        text,
+        flags=re.I,
+    )
+    text = re.sub(r"\s*,\s*,+", ", ", text).strip(" ,")
+    text = re.sub(
+        r"^(?:a|an|the)?\s*(?:wide|cinematic|slow)\s+(?:shot|view|tracking shot)\s+(?:of\s+)?",
+        "",
+        text,
+        flags=re.I,
+    )
+    text = re.sub(r"^(?:a|an|the)\s+", "", text, flags=re.I)
+    text = re.sub(r"^(?:wide|cinematic|slow)\s+", "", text, flags=re.I)
+    return text[:220].strip()
+
+
+def _camera_sentence(motion: str) -> str:
+    text = (motion or "").lower()
+    if any(key in text for key in ("push in", "dolly in", "zoom in")):
+        return (
+            "The camera pushes in slowly and steadily, a smooth continuous dolly move "
+            "that ends on a slightly tighter view of the same structure."
+        )
+    if any(key in text for key in ("pull out", "pull back", "dolly out", "zoom out")):
+        return (
+            "The camera pulls back slowly and evenly, ending on a wider view of the "
+            "same space."
+        )
+    if "pan" in text:
+        return (
+            "The camera pans slowly and evenly across the scene, ending on the "
+            "opposite side of the same space."
+        )
+    if any(key in text for key in ("track", "truck")):
+        return (
+            "The camera tracks slowly and smoothly past the scene, ending further "
+            "along the same path."
+        )
+    if any(key in text for key in ("drift", "float")):
+        return "The camera drifts almost imperceptibly, keeping the frame steady."
+    return "The camera makes one slow, controlled move and then holds."
+
+
+def _ltx_i2v_prompt(scene: Any, hero_safe: bool) -> str:
+    """A single flowing I2V paragraph: shot, atmosphere, motion, camera, hold.
+
+    LTX image-to-video already knows what the still looks like. The prompt's job is
+    to describe what CHANGES: light, atmosphere, parallax and one clear camera move.
+    The official guide recommends 4-8 present-tense sentences and a single take.
+    """
+    subject = _clean_subject(
+        getattr(scene, "video_subject", "") or getattr(scene, "image_prompt", "")
+        or getattr(scene, "narration", "")
+    ) or "the scene"
+    camera = _camera_sentence(getattr(scene, "motion_prompt", ""))
+    lower = subject.lower()
+    if hero_safe:
+        opening = f"A wide architectural or landscape shot of {subject}."
+        mood = (
+            "The frame is empty and unoccupied, with clean geometry, deep focus, "
+            "practical light and fine film grain."
+        )
+    elif lower.startswith(("close-up", "macro", "detail")):
+        opening = f"A cinematic shot with {subject}."
+        mood = "The frame is quiet, with deep focus, practical light and fine film grain."
+    else:
+        opening = f"A cinematic shot of {subject}."
+        mood = "The frame is quiet, with deep focus, practical light and fine film grain."
+    return (
+        f"{opening} {mood} {camera} "
+        "Light shifts slowly across the surfaces while fine dust and atmosphere drift through the air. "
+        "Gentle parallax separates the foreground from the distant structure, and the composition stays stable. "
+        "One continuous take holds on the same space, calm and cinematic."
+    )
+
+
 def stage_motion(ctx: Ctx) -> None:
     _memory_gate(ctx, required_gb=8.0)
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
     backend = settings()["backends"].get("motion", "none")
+    hero_safe = bool(storyboard.hero_safe or ctx.options.get("hero_safe"))
     ai_scenes = [s for s in storyboard.scenes if s.visual_type == "ai_video"]
     if backend == "none" or not ai_scenes:
         for scene in ai_scenes:
@@ -388,8 +538,14 @@ def stage_motion(ctx: Ctx) -> None:
         return
 
     status = local_models.status()
-    use_ltx = backend in ("ltx", "auto") and status.get("ltx")
-    use_fastmetal = status.get("fastmetal") and (backend in ("fastmetal", "auto") or not use_ltx)
+    # Hero-safe is an I2V contract: prefer LTX even when the global backend is
+    # FastMetal, because only image conditioning can lock the approved composition.
+    use_ltx = bool(status.get("ltx")) and (backend in ("ltx", "auto") or hero_safe)
+    use_fastmetal = bool(status.get("fastmetal")) and (
+        backend in ("fastmetal", "auto") or not use_ltx
+    )
+    if hero_safe and not use_ltx:
+        ctx.log("hero-safe · LTX unavailable; FastMetal cannot lock composition", "warn")
     if use_ltx or use_fastmetal:
         clip_dir = ctx.dir / "clips"
         clip_dir.mkdir(parents=True, exist_ok=True)
@@ -399,9 +555,14 @@ def stage_motion(ctx: Ctx) -> None:
             out = clip_dir / f"{scene.id}.mp4"
             prompt = scene.video_prompt or (
                 f"Wide cinematic establishing shot. {scene.image_prompt}. "
-                f"{scene.motion_prompt}. Empty scene, no people, no hands, no text, "
-                "no logos. Stable exposure, film grain."
+                f"{scene.motion_prompt}. Empty scene, no people, no hands, no faces, "
+                "no text, no logos. Stable exposure, film grain."
             )
+            if hero_safe:
+                prompt = (
+                    f"{prompt} Wide architectural or landscape shot. "
+                    "No people, no hands, no faces."
+                )
             try:
                 best_seed = 42 + index
                 best_jump = 999.0
@@ -411,21 +572,19 @@ def stage_motion(ctx: Ctx) -> None:
                 for attempt in range(max_attempts):
                     candidate = clip_dir / f"{scene.id}_raw_{attempt}.mp4"
                     if use_ltx and scene.image and (ROOT / scene.image).exists():
-                        motion_prompt = (
-                            f"{scene.motion_prompt}. Subtle cinematic camera movement, "
-                            "preserve the exact composition, stable lighting, no new objects, "
-                            "no people, no hands, no text."
-                        )
+                        motion_prompt = _ltx_i2v_prompt(scene, hero_safe)
                         meta = local_models.ltx_i2v(
                             motion_prompt, ROOT / scene.image, candidate,
                             width=704, height=1280, frames=121,
                             seed=best_seed + attempt * 101,
                         )
+                        meta["prompt"] = motion_prompt
                     else:
                         meta = local_models.fastmetal_video(
                             prompt, candidate, width=704, height=1280, frames=121,
                             fast=False, fast_spatial=True, seed=best_seed + attempt * 101,
                         )
+                        meta["prompt"] = prompt
                     jump = qc.clip_colour_jump(candidate)
                     ctx.log(
                         f"{scene.id} · take {attempt + 1}: colour jump {jump:.0f}/255, "
@@ -491,15 +650,16 @@ def stage_music(ctx: Ctx) -> None:
 def stage_sfx(ctx: Ctx) -> None:
     storyboard = Storyboard.model_validate(ctx.data("storyboard.json"))
     style = str((ctx.channel.get("defaults") or {}).get("sfx_style") or "minimal").lower()
-    events: list[dict[str, Any]] = [
-        {"kind": "ambience", "at": 0.0, "gain": 0.045, "duration": storyboard.total_duration},
-        {"kind": "impact", "at": 0.0, "gain": 0.20},
-    ]
+    events: list[dict[str, Any]] = [{"kind": "impact", "at": 0.0, "gain": 0.20}]
     if style == "cinematic":
+        events.insert(0, {
+            "kind": "ambience", "at": 0.0, "gain": 0.018,
+            "duration": storyboard.total_duration,
+        })
         for i, scene in enumerate(storyboard.scenes):
             if i:
-                events.append({"kind": "whoosh", "at": max(0.0, scene.start - 0.34), "gain": 0.14})
-        events.append({"kind": "riser", "at": max(0.0, storyboard.total_duration - 2.2), "gain": 0.22})
+                events.append({"kind": "whoosh", "at": max(0.0, scene.start - 0.34), "gain": 0.12})
+        events.append({"kind": "riser", "at": max(0.0, storyboard.total_duration - 2.2), "gain": 0.18})
     path = ctx.dir / "audio/sfx.wav"
     audio.build_sfx(path, events, storyboard.total_duration)
     ctx.artifact("sfx", path)
