@@ -32,6 +32,15 @@ BANNED = [
 ]
 
 
+def words_per_second(channel: dict[str, Any] | None = None,
+                     options: dict[str, Any] | None = None) -> float:
+    """Narration rate calibrated to the local voice, not a generic estimate."""
+    if options and options.get("words_per_second"):
+        return max(1.2, float(options["words_per_second"]))
+    value = ((channel or {}).get("voice") or {}).get("words_per_second")
+    return max(1.2, float(value or 2.05))
+
+
 def clean_topic(topic: str) -> str:
     topic = re.sub(r"\s+", " ", topic).strip().rstrip("?.")
     return topic
@@ -370,7 +379,7 @@ def plan_content(brief: Brief, channel: dict[str, Any], template: dict[str, Any]
     }
     try:
         data = llm.json_chat(PLANNER_SYSTEM, json.dumps(prompt, indent=2), temperature=0.8,
-                             max_tokens=2600)
+                             max_tokens=6000)
     except Exception:  # noqa: BLE001
         return fallback
 
@@ -460,6 +469,8 @@ Rules:
 - Loop: does the last line make the first line feel different?
 - Penalise generic AI/future hype, stacked rhetorical questions, and clickbait that
 the script does not pay off.
+- A clear, concrete hook can score 8-10; do not punish brevity.
+- Trigger score includes the plan's share/save/comment design, not only a spoken CTA.
 - Do not add facts. Do not change the argument.
 """
 
@@ -585,13 +596,19 @@ def score_content(script: Script, plan: ContentPlan, brief: Brief, channel: dict
             )
             raw_scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
             by_id = {d.id: d for d in dims}
+            # The judge is useful for taste; deterministic checks are better at
+            # structure. Blend them so a strong script is not failed for one
+            # subjective dimension (especially triggers, which live in the plan).
+            judge_weight = {
+                "hook": 0.6, "promise_payoff": 0.6, "retention": 0.5,
+                "triggers": 0.25, "visual": 0.5, "loop": 0.5,
+            }
             for key, value in raw_scores.items():
-                if key not in by_id:
+                if key not in by_id or key == "claims":
                     continue
-                score = max(0.0, min(10.0, _as_float(value, by_id[key].score)))
-                # Never let the model overrule the hard claim-safety check.
-                if key != "claims":
-                    by_id[key].score = round(score, 1)
+                judge = max(0.0, min(10.0, _as_float(value, by_id[key].score)))
+                weight = judge_weight.get(key, 0.5)
+                by_id[key].score = round(judge * weight + by_id[key].score * (1 - weight), 1)
             issues.extend(str(x) for x in (data.get("issues") or []))
             fixes.extend(str(x) for x in (data.get("fixes") or []))
             generated_by = "llm+local"
@@ -621,6 +638,7 @@ def _local_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any
     t = short_topic(topic)
     tmpl_id = (plan.format if plan else None) or template.get("id", "contrarian")
     target = float(options.get("target_seconds") or template.get("target_seconds") or 24)
+    wps = words_per_second(channel, options)
 
     if plan and plan.hooks:
         hooks = [Hook(text=h.text, score=h.score, rationale=h.rationale) for h in plan.hooks]
@@ -801,8 +819,8 @@ def _local_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any
     if lines:
         lines[0] = (lines[0][0], hook.text, lines[0][2])
 
-    # Beat budget: trim to the requested duration at ~2.55 words/second.
-    budget = max(45, int(target * 2.55))
+    # Beat budget: trim to the requested duration at the calibrated voice rate.
+    budget = max(38, int(target * wps))
     scenes: list[ScriptScene] = []
     used = 0
     motifs = channel.get("brand", {}).get("visual_motifs") or []
@@ -861,7 +879,7 @@ def _local_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any
         cta=cta,
         scenes=scenes,
         word_count=word_count,
-        estimated_seconds=round(word_count / 2.55, 1),
+        estimated_seconds=round(word_count / wps, 1),
         generated_by="local",
     )
 
@@ -886,9 +904,12 @@ Return ONLY JSON with this exact shape:
 }
 Rules:
 - 5 to 7 scenes. Total narration must fit the target duration.
+- Word budget: target_seconds x 2.55 words. Do not exceed it.
 - Hard limit: no scene narration longer than 17 words. Split long beats across scenes.
 - Scene 1 is the hook; the first spoken sentence must work in the first 1.5 seconds.
 - Follow the content_plan exactly: promise, open_loop, payoff, loop_line and retention.
+- The final two scenes are mandatory: a distinct PAYOFF scene, then the LOOP scene.
+- Never drop the payoff to fit the duration. Shorten the middle scenes instead.
 - The final line must be the loop_line (or a natural variation of it), not a generic CTA.
 - captions are 2-4 words, UPPERCASE, no punctuation.
 - visuals describe one concrete shot: subject, lighting, lens, mood. No text, no logos, no UI.
@@ -912,6 +933,7 @@ def _normalise_score(raw: Any, text: str, topic: str) -> float:
 def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
                 options: dict[str, Any], plan: ContentPlan | None = None) -> Script:
     target = float(options.get("target_seconds") or template.get("target_seconds") or 24)
+    wps = words_per_second(channel, options)
     claims = [c.model_dump() for c in brief.usable_claims][:8]
     prompt = {
         "topic": brief.topic,
@@ -922,6 +944,7 @@ def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
         "tone": channel.get("tone"),
         "point_of_view": channel.get("point_of_view"),
         "target_seconds": target,
+        "word_budget": int(target * wps),
         "format": (plan.format if plan else template.get("id")),
         "beats": template.get("beats"),
         "content_plan": plan.model_dump() if plan else {},
@@ -988,11 +1011,23 @@ def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
     if best_hook.score >= 4.0 and best_hook.score > score_hook(hook, brief.topic) + 0.15:
         hook = best_hook.text
 
-    budget = int(target * 2.6)
+    # The hook is the spoken first line. If the model wrote a stronger hook than
+    # the first scene, use it there instead of letting the title and voice diverge.
+    if hook and scenes:
+        scenes[0].narration = hook
+
+    budget = int(target * wps)
     total_words = sum(len(s.narration.split()) for s in scenes)
-    if total_words > budget * 1.2 and len(scenes) > 5:
-        # Keep the hook and the payoff, drop surplus middle beats.
-        keep = scenes[:4] + [scenes[-1]]
+    if total_words > budget * 1.12 and len(scenes) > 4:
+        # Keep the hook, one mechanism beat, the payoff and the loop. A 22-second
+        # reel cannot hold seven distinct beats without rushing the voice.
+        payoff_index = next(
+            (i for i, scene in enumerate(scenes[:-1])
+             if scene.beat.lower() in ("payoff", "fix", "answer", "turn")),
+            None,
+        )
+        middle = scenes[1:2] if len(scenes) > 3 else []
+        keep = scenes[:1] + middle + ([scenes[payoff_index]] if payoff_index is not None else []) + [scenes[-1]]
         for i, scene in enumerate(keep):
             scene.id = f"scene_{i + 1:02d}"
         scenes = keep
@@ -1007,10 +1042,10 @@ def _llm_script(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
             2,
         ),
         thesis=str(data.get("thesis") or brief.angle),
-        cta=str(data.get("cta") or ""),
+        cta=str(data.get("cta") or (plan.comment_prompt if plan else "") or ""),
         scenes=scenes,
         word_count=word_count,
-        estimated_seconds=round(word_count / 2.55, 1),
+        estimated_seconds=round(word_count / wps, 1),
         generated_by="llm",
     )
 
@@ -1065,6 +1100,8 @@ def critique_script(script: Script, brief: Brief, channel: dict[str, Any],
                      rationale="critic rewrite")
         script.hooks = sorted([fresh] + script.hooks, key=lambda h: -h.score)[:6]
         script.hook = improved
+        if script.scenes:
+            script.scenes[0].narration = improved
         script.critique = {
             "scores": hook_data,
             "issues": data.get("issues", []),

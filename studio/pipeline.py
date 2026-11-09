@@ -317,6 +317,11 @@ def stage_storyboard(ctx: Ctx) -> None:
             {"visual": visual},
             brand.get("visual_style", "cinematic editorial photography"),
         )
+        if planned and planned.subject and not (hero_safe and i in hero_indices):
+            image_prompt = art.prompt_for(
+                {"visual": f"{visual}. Shot direction: {planned.subject}"},
+                brand.get("visual_style", "cinematic editorial photography"),
+            )
         video_motif = video_motifs[i % len(video_motifs)] if video_motifs else ""
         if hero_safe and i in hero_indices:
             if not _hero_safe_visual(visual):
