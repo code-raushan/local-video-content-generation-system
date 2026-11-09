@@ -39,6 +39,24 @@ A score below 70 (or a hook below 5.5/10) is marked “needs work”. The UI sho
 lowest dimensions and concrete fixes. Batch production should not auto-queue weak
 plans without review.
 
+## Channels
+
+A channel is a reusable configuration bundle, not a social login. It owns:
+
+- niche, audience, positioning, tone and point of view
+- brand palette, handle, fonts and visual motifs
+- voice model and narration settings
+- template/format pool and rotation weights
+- cadence, autonomy and publishing settings
+
+Channels live in `channels/<slug>/` and are discovered automatically. There is no
+two-channel limit; the repository started with `tech-ai` and `money`. Create another
+from **+ New channel** in the sidebar or:
+
+```bash
+studio channel new --slug my-channel --name "My Channel" --source tech-ai
+```
+
 ## Formats
 
 Shared formats live in `templates/*.json`. Channels select a pool in

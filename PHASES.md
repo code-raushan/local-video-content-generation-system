@@ -180,6 +180,8 @@ auto-repair 4.8 → 5.1; private-credit reel now QC 100.
 - [x] Series bible fields per channel: name, cold open, sign-off, recurring device
 - [x] Format rotation weights in channel config
 - [x] `studio calendar --channel --days` to plan without rendering
-- [x] Calendar page with channel, day count, promise and hook per idea
+- [x] Calendar page with a dated seven-column week grid, channel and 1/2-week views
 - [x] Draft creation from the calendar (`start: false`)
+- [x] New-channel page with identity, editorial position, brand and source bundle
+- [x] `POST /api/channels` for unlimited channel bundles
 - [x] Batch format rotation guard against two identical formats in a row

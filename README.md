@@ -458,13 +458,19 @@ studio perf learn` and `/api/telemetry`.
 - **Delivery** — master video, download, caption/hashtags, files, review history.
 - **Hook lab** — render the top three hooks as 3-second test clips against the approved
   first frame, with the real channel voice.
-- **Calendar** — plan the week with formats, promises and hooks; create drafts without
-  rendering.
+- **Calendar** — week-grid view of the plan with dated columns, formats and hooks;
+  create drafts without rendering.
+- **New channel** — create a channel bundle from an existing channel, then edit its
+  niche, audience, positioning, tone and palette.
 - **Performance** — import platform metrics and compare formats, hooks, lengths and
   caption modes.
 - **Settings** — automation toggles (off by default), model install/readiness, stage
   timings and remote-access instructions.
 - **Mobile** — responsive layout with a bottom nav.
+
+![Calendar week grid](docs/screenshots/calendar-grid.jpg)
+
+![New channel configuration](docs/screenshots/new-channel.jpg)
 
 ![Content plan and hook lab](docs/screenshots/content-plan.jpg)
 

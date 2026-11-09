@@ -122,6 +122,8 @@ only video backend.
 - `docs/screenshots/project-timing.jpg` — per-stage timers and production time
 - `docs/screenshots/content-plan.jpg` — content plan, score, hook lab and shot plan
 - `docs/screenshots/performance.jpg` — performance import baseline
+- `docs/screenshots/calendar-grid.jpg` — dated week-grid planning view
+- `docs/screenshots/new-channel.jpg` — channel bundle creation
 
 ## What is still open
 

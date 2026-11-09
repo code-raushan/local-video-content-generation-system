@@ -6,6 +6,7 @@ import { ProjectView } from "./ProjectView";
 import { Settings } from "./Settings";
 import { Performance } from "./Performance";
 import { Calendar } from "./Calendar";
+import { NewChannel } from "./NewChannel";
 import { Toast, useRoute } from "./components";
 
 export function App() {
@@ -113,6 +114,12 @@ export function App() {
               {channel.name}
             </div>
           ))}
+          <div
+            className={`nav-item ${route.name === "new-channel" ? "active" : ""}`}
+            onClick={() => navigate({ name: "new-channel" })}
+          >
+            <span className="nav-dot" /> + New channel
+          </div>
         </nav>
 
         <div className="sidebar-foot">
@@ -161,6 +168,8 @@ export function App() {
                             ? "Performance"
                             : route.name === "calendar"
                               ? "Calendar"
+                              : route.name === "new-channel"
+                                ? "New channel"
                           : route.name === "channel"
                           ? route.slug
                           : ""}
@@ -215,6 +224,16 @@ export function App() {
           <Calendar
             notify={notify}
             onCreated={(project) => navigate({ name: "project", id: project.id })}
+          />
+        )}
+        {route.name === "new-channel" && (
+          <NewChannel
+            channels={channels}
+            notify={notify}
+            onCreated={(channel) => {
+              setChannels((current) => [...current, channel]);
+              navigate({ name: "channel", slug: channel.slug });
+            }}
           />
         )}
         {(route.name === "review" || route.name === "queue") && (

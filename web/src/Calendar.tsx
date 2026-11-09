@@ -1,5 +1,36 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { api, Channel, Idea, ProjectDetail } from "./api";
+
+type CalendarIdea = Idea & { date: string };
+
+const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+function parseDate(value: string) {
+  return new Date(`${value}T00:00:00`);
+}
+
+function sameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear()
+    && a.getMonth() === b.getMonth()
+    && a.getDate() === b.getDate();
+}
+
+function dateLabel(value: string) {
+  const date = parseDate(value);
+  return {
+    weekday: WEEKDAYS[(date.getDay() + 6) % 7],
+    day: date.getDate(),
+    month: date.toLocaleString("en-US", { month: "short" }),
+  };
+}
+
+function rangeLabel(ideas: CalendarIdea[]) {
+  if (!ideas.length) return "No dates planned";
+  const first = parseDate(ideas[0].date);
+  const last = parseDate(ideas[ideas.length - 1].date);
+  const fmt = (date: Date) => date.toLocaleString("en-US", { month: "short", day: "numeric" });
+  return `${fmt(first)} – ${fmt(last)}`;
+}
 
 export function Calendar({
   notify,
@@ -11,7 +42,7 @@ export function Calendar({
   const [channels, setChannels] = useState<Channel[]>([]);
   const [channelSlug, setChannelSlug] = useState("");
   const [days, setDays] = useState(7);
-  const [ideas, setIdeas] = useState<Idea[]>([]);
+  const [ideas, setIdeas] = useState<CalendarIdea[]>([]);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
 
@@ -39,7 +70,7 @@ export function Calendar({
     if (channelSlug) load(channelSlug, days);
   }, [channelSlug]);
 
-  const createDraft = async (item: Idea) => {
+  const createDraft = async (item: CalendarIdea) => {
     const channel = channels.find((entry) => entry.slug === channelSlug);
     setCreating(item.title);
     try {
@@ -59,6 +90,9 @@ export function Calendar({
     }
   };
 
+  const today = useMemo(() => new Date(), []);
+  const weeks = Math.ceil(days / 7);
+
   return (
     <div className="page">
       <div className="page-head">
@@ -66,18 +100,19 @@ export function Calendar({
           <div className="eyebrow">Planning</div>
           <h1 className="page-title">Calendar</h1>
           <p className="page-sub">
-            Plan the week before rendering anything. Each idea arrives with a format, a
-            promise and a hook; create drafts you can review later.
+            Plan the week before rendering anything. Each day carries one format, one
+            promise and one hook; create drafts you can review later.
           </p>
         </div>
         <div className="page-actions">
+          <span className="pill neutral">{rangeLabel(ideas)}</span>
           <button className="btn" disabled={busy} onClick={() => load()}>
-            {busy ? "Planning…" : "Refresh week"}
+            {busy ? "Planning…" : "Refresh"}
           </button>
         </div>
       </div>
 
-      <div className="card card-pad" style={{ marginBottom: 16 }}>
+      <div className="card card-pad calendar-toolbar">
         <div className="row wrap" style={{ justifyContent: "space-between" }}>
           <div className="row wrap">
             <span className="tiny faint">Channel</span>
@@ -95,8 +130,8 @@ export function Calendar({
             ))}
           </div>
           <div className="row wrap">
-            <span className="tiny faint">Days</span>
-            {[3, 7, 14].map((value) => (
+            <span className="tiny faint">View</span>
+            {[7, 14].map((value) => (
               <button
                 key={value}
                 className="chip"
@@ -108,45 +143,58 @@ export function Calendar({
                   load(channelSlug, value);
                 }}
               >
-                {value}
+                {value === 7 ? "Week" : "2 weeks"}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="calendar-grid">
-        {ideas.map((item, index) => (
-          <div className="card card-pad calendar-card" key={`${item.title}-${index}`}>
-            <div className="row">
-              <span className="calendar-day">DAY {String(index + 1).padStart(2, "0")}</span>
-              <span className="pill neutral">{item.format || "format"}</span>
-            </div>
-            <h3>{item.title}</h3>
-            {item.promise ? <p className="page-sub">{item.promise}</p> : null}
-            {item.tension ? <div className="tiny faint">{item.tension}</div> : null}
-            <div className="calendar-hook">{item.hook}</div>
-            <div className="row" style={{ marginTop: 14 }}>
-              <span className="tiny faint">Score {item.score?.toFixed(1) ?? "—"}</span>
-              <div className="spacer" />
-              <button
-                className="btn btn-sm"
-                disabled={creating === item.title}
-                onClick={() => createDraft(item)}
-              >
-                {creating === item.title ? "Creating…" : "Create draft"}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      {ideas.length ? (
+        <div className="calendar-board">
+          {Array.from({ length: weeks * 7 }, (_, index) => {
+            const item = ideas[index];
+            if (!item) {
+              return <div className="calendar-empty" key={`empty-${index}`} />;
+            }
+            const date = parseDate(item.date);
+            const label = dateLabel(item.date);
+            const isToday = sameDay(date, today);
+            return (
+              <div className={`calendar-cell ${isToday ? "today" : ""}`} key={item.date}>
+                <div className="calendar-cell-head">
+                  <span className="calendar-weekday">{label.weekday}</span>
+                  <span className="calendar-date">{label.day}</span>
+                  <span className="calendar-month">{label.month}</span>
+                  {isToday ? <span className="calendar-today">TODAY</span> : null}
+                </div>
+                <div className="calendar-plan">
+                  <div className="row" style={{ gap: 6 }}>
+                    <span className="pill neutral">{item.format}</span>
+                    <span className="tiny faint">{item.score?.toFixed(1)}</span>
+                  </div>
+                  <h3>{item.title}</h3>
+                  <div className="calendar-hook">{item.hook}</div>
+                  <button
+                    className="btn btn-sm calendar-create"
+                    disabled={creating === item.title}
+                    onClick={() => createDraft(item)}
+                  >
+                    {creating === item.title ? "Creating…" : "Create draft"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
 
       {!ideas.length && !busy ? (
         <div className="card card-pad">
-          <div className="card-title">No ideas for this week yet</div>
+          <div className="card-title">No ideas for this period yet</div>
           <p className="page-sub" style={{ marginBottom: 0 }}>
-            Refresh the week to generate a plan. Ideas use the channel’s format rotation
-            and are not rendered until you create a draft.
+            Refresh to generate the plan. Ideas use the channel’s format rotation and
+            are not rendered until you create a draft.
           </p>
         </div>
       ) : null}

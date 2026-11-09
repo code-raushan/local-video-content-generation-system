@@ -369,7 +369,11 @@ export const api = {
   ideas: (channel: string, n = 6) =>
     req<{ ideas: Idea[] }>(`/ideas?channel=${encodeURIComponent(channel)}&n=${n}`),
   calendar: (channel: string, days = 7) =>
-    req<{ channel: string; ideas: Idea[] }>(`/calendar?channel=${encodeURIComponent(channel)}&days=${days}`),
+    req<{ channel: string; start_date: string; days: number; ideas: (Idea & { date: string })[] }>(
+      `/calendar?channel=${encodeURIComponent(channel)}&days=${days}`,
+    ),
+  createChannel: (body: Record<string, unknown>) =>
+    req<Channel>("/channels", { method: "POST", body: JSON.stringify(body) }),
   project: (id: string) => req<ProjectDetail>(`/projects/${id}`),
   events: (id: string, after: number) =>
     req<{ events: StudioEvent[]; last: number }>(`/projects/${id}/events?after=${after}`),

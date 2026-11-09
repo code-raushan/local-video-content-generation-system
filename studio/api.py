@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import automation, db, hooks, ideas, models, notify, performance, pipeline
+from . import channels as channel_config
 from .config import (
     ROOT,
     WEB_DIST,
@@ -98,6 +99,19 @@ class Revision(BaseModel):
 
 class SettingsPatch(BaseModel):
     data: dict[str, Any]
+
+
+class NewChannel(BaseModel):
+    name: str
+    slug: str | None = None
+    source: str = "tech-ai"
+    niche: str = ""
+    positioning: str = ""
+    audience: str = ""
+    tone: str = ""
+    point_of_view: str = ""
+    accent: str = ""
+    handle: str = ""
 
 
 class PerformanceIn(BaseModel):
@@ -209,6 +223,35 @@ def channels() -> list[dict[str, Any]]:
     return out
 
 
+@app.post("/api/channels")
+def create_channel(body: NewChannel) -> dict[str, Any]:
+    try:
+        channel = channel_config.create_channel(
+            body.name, slug=body.slug, source=body.source, niche=body.niche,
+            positioning=body.positioning, audience=body.audience, tone=body.tone,
+            point_of_view=body.point_of_view, accent=body.accent, handle=body.handle,
+        )
+    except FileExistsError as exc:
+        raise HTTPException(409, str(exc)) from None
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(400, str(exc)) from None
+    return {
+        "slug": channel["slug"], "name": channel.get("name"),
+        "niche": channel.get("niche"), "positioning": channel.get("positioning"),
+        "audience": channel.get("audience"), "tone": channel.get("tone"),
+        "palette": channel.get("brand", {}).get("palette"),
+        "handle": channel.get("brand", {}).get("handle"),
+        "templates": [
+            {"id": key, "name": value.get("name", key), "description": value.get("description", "")}
+            for key, value in (channel.get("templates") or {}).items()
+            if not (channel.get("defaults", {}).get("template_pool"))
+            or key in channel["defaults"]["template_pool"]
+        ],
+        "defaults": channel.get("defaults"),
+        "content": channel.get("content"),
+    }
+
+
 @app.get("/api/channels/{slug}")
 def channel_detail(slug: str) -> dict[str, Any]:
     try:
@@ -218,12 +261,27 @@ def channel_detail(slug: str) -> dict[str, Any]:
 
 
 @app.get("/api/calendar")
-def calendar(channel: str, days: int = 7) -> dict[str, Any]:
+def calendar(channel: str, days: int = 7, start: str | None = None) -> dict[str, Any]:
+    from datetime import date, timedelta
+
     try:
         load_channel(channel)
     except FileNotFoundError:
         raise HTTPException(404, "unknown channel") from None
-    return {"channel": channel, "ideas": ideas.generate(channel, max(1, min(days, 14)))}
+    count = max(1, min(days, 14))
+    try:
+        first = date.fromisoformat(start) if start else date.today()
+    except ValueError:
+        raise HTTPException(400, "start must be YYYY-MM-DD") from None
+    items = ideas.generate(channel, count)
+    for index, item in enumerate(items):
+        item["date"] = (first + timedelta(days=index)).isoformat()
+    return {
+        "channel": channel,
+        "start_date": first.isoformat(),
+        "days": count,
+        "ideas": items,
+    }
 
 
 @app.get("/api/ideas")
