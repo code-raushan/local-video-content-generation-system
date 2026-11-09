@@ -838,3 +838,30 @@ textarea::placeholder, input::placeholder { color: var(--faint); }
   .channel-form { grid-template-columns: 1fr; }
   .field-wide { grid-column: auto; }
 }
+
+.calendar-cell { transition: background 140ms ease, transform 140ms ease; cursor: pointer; }
+.calendar-cell:hover { background: var(--panel-2); transform: translateY(-1px); z-index: 2; }
+.calendar-cell.weekend { background: rgba(255, 255, 255, 0.015); }
+.calendar-cell.weekend.today { background: linear-gradient(180deg, rgba(255, 77, 46, 0.09), var(--panel) 70%); }
+
+.calendar-preview {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 380px;
+  z-index: 80;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  border-color: var(--line-2);
+  background: var(--panel);
+}
+.calendar-preview h3 {
+  margin: 10px 0 7px;
+  font-size: 18px;
+  line-height: 1.25;
+  letter-spacing: -0.3px;
+}
+.calendar-preview p { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 0 0 8px; }
+.calendar-preview .calendar-hook { margin-top: 10px; }
+@media (max-width: 600px) {
+  .calendar-preview { left: 12px; right: 12px; bottom: 84px; width: auto; }
+}

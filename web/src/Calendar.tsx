@@ -45,6 +45,7 @@ export function Calendar({
   const [ideas, setIdeas] = useState<CalendarIdea[]>([]);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
+  const [active, setActive] = useState<CalendarIdea | null>(null);
 
   useEffect(() => {
     api.channels().then((next) => {
@@ -160,8 +161,14 @@ export function Calendar({
             const date = parseDate(item.date);
             const label = dateLabel(item.date);
             const isToday = sameDay(date, today);
+            const isWeekend = [5, 6].includes((date.getDay() + 6) % 7);
             return (
-              <div className={`calendar-cell ${isToday ? "today" : ""}`} key={item.date}>
+              <div
+                className={`calendar-cell ${isToday ? "today" : ""} ${isWeekend ? "weekend" : ""}`}
+                key={item.date}
+                onMouseEnter={() => setActive(item)}
+                onClick={() => setActive(item)}
+              >
                 <div className="calendar-cell-head">
                   <span className="calendar-weekday">{label.weekday}</span>
                   <span className="calendar-date">{label.day}</span>
@@ -186,6 +193,34 @@ export function Calendar({
               </div>
             );
           })}
+        </div>
+      ) : null}
+
+      {active ? (
+        <div className="calendar-preview card card-pad">
+          <div className="row" style={{ alignItems: "flex-start" }}>
+            <div>
+              <div className="eyebrow">{dateLabel(active.date).weekday} · {dateLabel(active.date).day} {dateLabel(active.date).month}</div>
+              <div className="row" style={{ gap: 6 }}>
+                <span className="pill neutral">{active.format}</span>
+                <span className="tiny faint">Score {active.score?.toFixed(1)}</span>
+              </div>
+            </div>
+            <div className="spacer" />
+            <button className="btn btn-sm btn-ghost" onClick={() => setActive(null)}>Close</button>
+          </div>
+          <h3>{active.title}</h3>
+          {active.promise ? <p>{active.promise}</p> : null}
+          {active.tension ? <div className="tiny faint">{active.tension}</div> : null}
+          <div className="calendar-hook">{active.hook}</div>
+          <button
+            className="btn btn-primary btn-sm"
+            style={{ marginTop: 14 }}
+            disabled={creating === active.title}
+            onClick={() => createDraft(active)}
+          >
+            {creating === active.title ? "Creating…" : "Create draft from this day"}
+          </button>
         </div>
       ) : null}
 
