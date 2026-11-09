@@ -404,7 +404,7 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 
 ### Voice and timing
 
-- **Kokoro 82M 8-bit** via `mlx-audio`, 48 kHz, ~26 s for a 7-scene script.
+- **Kokoro 82M 8-bit** via `mlx-audio`, 48 kHz, male narrator `am_michael`, ~26 s for a 7-scene script.
 - **Whisper large-v3-turbo** word timestamps, ~6 s per narration track.
 - macOS `say` remains as a last-resort narrator fallback.
 

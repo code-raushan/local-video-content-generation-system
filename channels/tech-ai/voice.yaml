@@ -1,13 +1,12 @@
 backend: kokoro
 model: models/Kokoro-82M-8bit
-mlx_voice: af_heart
+mlx_voice: am_michael
 fallback_backend: say
 voice: Daniel
-fallback: Samantha
+fallback: Daniel
 rate: 172
 gap: 0.26
 words_per_second: 2.05
 sample_rate: 48000
-notes: >
-  Locked per channel. Kokoro 82M 8-bit runs locally through mlx-audio; macOS `say`
-  remains available as a last-resort fallback.
+notes: Warm American male narrator. Kokoro 82M 8-bit via mlx-audio; macOS Daniel is
+  the last-resort fallback.

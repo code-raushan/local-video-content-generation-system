@@ -65,7 +65,7 @@ def kokoro_tts(text: str, out_wav: Path, cfg: dict[str, Any]) -> float:
     if not AUDIO_PY.exists():
         raise RuntimeError("audio venv missing (.venv-audio)")
     model = str(cfg.get("model") or KOKORO_MODEL)
-    voice = str(cfg.get("mlx_voice") or "af_heart")
+    voice = str(cfg.get("mlx_voice") or "am_michael")
     speed = float(cfg.get("speed") or 1.0)
     out_wav.parent.mkdir(parents=True, exist_ok=True)
 
