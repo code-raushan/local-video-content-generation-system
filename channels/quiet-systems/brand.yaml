@@ -1,0 +1,30 @@
+handle: '@quietsystems'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#7C9CFF'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: quiet cinematic editorial photography, soft directional light, deep
+  focus, muted palette, 35mm, no text or logos
+visual_motifs:
+- empty waiting room with one chair turned
+- a queue folding back on itself
+- two identical doors in a corridor
+- a notebook open to an unfinished list
+- a clock reflected in a dark window
+- an empty meeting room after hours
+- a hand-written rule taped to a wall
+safe_area:
+  top: 220
+  bottom: 320
+grade:
+  contrast: 1.05
+  saturation: 0.88
+  grain: 0.07
+video_motifs: []

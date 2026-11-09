@@ -127,7 +127,14 @@ def list_channels() -> list[dict[str, Any]]:
     out = []
     if not CHANNELS.exists():
         return out
-    for directory in sorted(CHANNELS.iterdir()):
+    directories = [d for d in CHANNELS.iterdir() if d.is_dir()]
+    def _order(directory: Path) -> tuple[int, str]:
+        try:
+            mode = str(((yaml.safe_load((directory / "channel.yaml").read_text()) or {}).get("content") or {}).get("mode") or "shorts")
+        except Exception:  # noqa: BLE001
+            mode = "shorts"
+        return (0 if mode == "shorts" else 1, directory.name)
+    for directory in sorted(directories, key=_order):
         if not directory.is_dir():
             continue
         channel_file = directory / "channel.yaml"

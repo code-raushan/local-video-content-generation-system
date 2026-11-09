@@ -1,0 +1,47 @@
+slug: machine-room
+name: The Machine Room
+niche: engineering_explainers
+positioning: How the machines around us actually work, one cutaway, one mechanism
+  and one consequence at a time.
+audience: engineers, makers, curious technical viewers
+promise: you will see the mechanism inside the machine
+language: en
+tone:
+- precise
+- cinematic
+- curious
+point_of_view: If you can see the mechanism, you can understand the system.
+banned_angles:
+- generic "AI will change everything" takes
+- hype without a mechanism
+- listicles with no argument
+defaults:
+  template_pool:
+  - documentary
+  target_seconds: 900
+  sfx_style: minimal
+  hero_shots: 0
+  cta: Subscribe for the next chapter.
+  music:
+    bpm: 84
+    energy: 0.3
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: longform
+  orientation: landscape
+  caption_mode: documentary
+  series_name: The Machine Room
+  cold_open: The machine is doing something you cannot see.
+  sign_off: Subscribe for the next teardown.
+  format_rotation:
+    documentary: 1.0
+  target_minutes: 15.0
+cadence:
+  per_night: 1
+  publish_window: 18:00-21:00
+publishing:
+  drive_folder: gdrive:YouTube/machine-room
+  disclosure: ai_generated

@@ -1,0 +1,29 @@
+research:
+  source_packs: [sec_filings, earnings_calls, federal_reserve, ft, bloomberg]
+  preferred_recency_days: 90
+  require_primary_source: true
+
+claims:
+  require_citation: true
+  forbid_unsourced_stats: true
+  hedging_style: conservative
+
+vocabulary:
+  use: [margin, cash flow, incentive, balance sheet, cost of capital, moat]
+  avoid: [guaranteed, risk-free, to the moon, guaranteed returns]
+
+hashtags: [finance, business, economics, investing, markets]
+
+compliance:
+  disclaimers: ["Not financial advice."]
+  restricted_topics: [specific buy or sell recommendations, price predictions]
+  disclosure: ai_generated
+
+rubric:
+  weights:
+    novelty: 0.25
+    specificity: 0.30
+    stakes: 0.20
+    visual_potential: 0.15
+    rhythm: 0.10
+  min_hook_score: 4.0

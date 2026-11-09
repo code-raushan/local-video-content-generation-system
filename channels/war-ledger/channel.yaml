@@ -1,0 +1,47 @@
+slug: war-ledger
+name: The War Ledger
+niche: military_history_geopolitics
+positioning: How geography, logistics and money decide wars, told through maps, ports,
+  rail and the ledgers behind the front line.
+audience: history and geopolitics viewers, 25-54
+promise: you will understand the supply system behind the war
+language: en
+tone:
+- measured
+- cinematic
+- analytical
+point_of_view: Wars are decided by the system that supplies them.
+banned_angles:
+- generic "AI will change everything" takes
+- hype without a mechanism
+- listicles with no argument
+defaults:
+  template_pool:
+  - documentary
+  target_seconds: 1080
+  sfx_style: minimal
+  hero_shots: 0
+  cta: Subscribe for the next chapter.
+  music:
+    bpm: 78
+    energy: 0.26
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: longform
+  orientation: landscape
+  caption_mode: documentary
+  series_name: The War Ledger
+  cold_open: The front line is the last place the war is decided.
+  sign_off: Subscribe for the next ledger.
+  format_rotation:
+    documentary: 1.0
+  target_minutes: 18.0
+cadence:
+  per_night: 1
+  publish_window: 18:00-21:00
+publishing:
+  drive_folder: gdrive:YouTube/war-ledger
+  disclosure: ai_generated

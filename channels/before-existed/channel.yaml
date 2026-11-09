@@ -1,0 +1,47 @@
+slug: before-existed
+name: Before It Existed
+niche: everyday_history
+positioning: The surprising origin of ordinary things, from air conditioning to sliced
+  bread, told through period interiors and the systems that made them normal.
+audience: curious viewers, history and design audiences
+promise: you will understand how ordinary life was rebuilt
+language: en
+tone:
+- warm
+- curious
+- precise
+point_of_view: Every convenience has a before, and the before explains the present.
+banned_angles:
+- generic "AI will change everything" takes
+- hype without a mechanism
+- listicles with no argument
+defaults:
+  template_pool:
+  - documentary
+  target_seconds: 1320
+  sfx_style: minimal
+  hero_shots: 0
+  cta: Subscribe for the next chapter.
+  music:
+    bpm: 76
+    energy: 0.24
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: longform
+  orientation: landscape
+  caption_mode: documentary
+  series_name: Before It Existed
+  cold_open: Before this existed, the day worked differently.
+  sign_off: Subscribe for the next before.
+  format_rotation:
+    documentary: 1.0
+  target_minutes: 22.0
+cadence:
+  per_night: 1
+  publish_window: 18:00-21:00
+publishing:
+  drive_folder: gdrive:YouTube/before-existed
+  disclosure: ai_generated

@@ -43,6 +43,8 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
             "shotSize": scene.get("shot_size", "medium"),
             "cameraMove": scene.get("camera_move", "static"),
             "patternInterrupt": scene.get("pattern_interrupt", "none"),
+            "chapter": scene.get("chapter", ""),
+            "chapterTitle": scene.get("chapter_title", ""),
             "words": scene.get("words", []),
             "image": None,
             "imageB": None,
@@ -99,6 +101,7 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
         "safeArea": brand.get("safe_area") or {"top": 220, "bottom": 320},
         "captionMode": storyboard.get("caption_mode") or
                        (channel.get("content") or {}).get("caption_mode") or "clean",
+        "mode": storyboard.get("mode") or "shorts",
         "audio": {"mix": f"projects/{project_id}/audio/mix.wav"},
     }
     write_json(RENDERER / "props" / f"{project_id}{props_suffix}.json", props)
@@ -106,7 +109,8 @@ def build_props(project: dict[str, Any], storyboard: dict[str, Any],
     return props
 
 
-def render(project_id: str, props_path: Path, out: Path, frames: str | None = None) -> Path:
+def render(project_id: str, props_path: Path, out: Path, frames: str | None = None,
+           composition: str = "Reel", crf: int = 14) -> Path:
     binary = RENDERER / "node_modules" / ".bin" / "remotion"
     if not binary.exists():
         raise RuntimeError(
@@ -116,10 +120,10 @@ def render(project_id: str, props_path: Path, out: Path, frames: str | None = No
     out.parent.mkdir(parents=True, exist_ok=True)
     concurrency = int(settings().get("render", {}).get("concurrency", 2))
     args = [
-        str(binary), "render", "src/index.ts", "Reel", str(out),
+        str(binary), "render", "src/index.ts", composition, str(out),
         f"--props={props_path}",
         f"--concurrency={concurrency}",
-        "--crf=14",
+        f"--crf={crf}",
     ]
     if frames:
         args.append(f"--frames={frames}")

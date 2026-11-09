@@ -43,6 +43,8 @@ class ScriptScene(BaseModel):
     visual_type: Literal["still", "ai_video"] = "still"
     motion_prompt: str = "slow cinematic push in"
     beat: str = ""
+    chapter: str = ""
+    chapter_title: str = ""
 
 
 class Script(BaseModel):
@@ -79,6 +81,8 @@ class StoryboardScene(BaseModel):
     video_subject: str = ""
     motion_prompt: str = "slow cinematic push in"
     transition: Literal["cut", "fade", "wipe", "zoom"] = "fade"
+    chapter: str = ""
+    chapter_title: str = ""
     shot_size: str = "medium"
     camera_move: str = "static"
     purpose: str = ""
@@ -101,6 +105,7 @@ class Storyboard(BaseModel):
     total_duration: float = 0.0
     hero_safe: bool = False
     caption_mode: str = "clean"
+    mode: str = "shorts"
     scenes: list[StoryboardScene]
     audio: dict[str, Any] = Field(default_factory=dict)
     brand: dict[str, Any] = Field(default_factory=dict)

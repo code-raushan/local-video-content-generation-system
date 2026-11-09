@@ -1,0 +1,30 @@
+handle: '@beforeitexisted'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#D99A4E'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: period documentary still, warm practical light, tactile materials, film
+  grain, no people, no text
+visual_motifs:
+- 19th-century kitchen in low morning light
+- empty workshop with hand tools
+- period street at dawn
+- archive shelf with labelled boxes
+- early factory floor, no people
+- domestic interior lit by a single window
+- museum object isolated on a dark surface
+safe_area:
+  top: 80
+  bottom: 120
+grade:
+  contrast: 1.08
+  saturation: 0.92
+  grain: 0.06
+video_motifs: []

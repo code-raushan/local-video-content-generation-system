@@ -1,0 +1,55 @@
+slug: small-bets
+name: Small Bets
+niche: business_decisions
+positioning: 'Second-person business scenarios: the room, the trade-off and the small
+  bet that decides the outcome.'
+audience: operators, founders, small-business owners
+promise: you will understand the bet in the room
+language: en
+tone:
+- tense
+- concrete
+- cinematic
+point_of_view: Every business is a series of small bets.
+banned_angles:
+- stock tips
+- get-rich-quick framing
+- predictions without a mechanism
+defaults:
+  template_pool:
+  - what_if
+  - case_study
+  - story_arc
+  - contrarian
+  - three_mistakes
+  target_seconds: 26
+  sfx_style: minimal
+  hero_shots: 1
+  cta: Follow for the parts the headlines skip.
+  music:
+    bpm: 98
+    energy: 0.36
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: shorts
+  orientation: vertical
+  caption_mode: clean
+  series_name: Small Bets
+  cold_open: You have one decision to make.
+  sign_off: Follow for the bet behind the business.
+  format_rotation:
+    what_if: 0.3
+    case_study: 0.25
+    story_arc: 0.2
+    contrarian: 0.15
+    three_mistakes: 0.1
+  target_minutes: 0.4
+cadence:
+  per_night: 3
+  publish_window: 07:00-09:00
+publishing:
+  drive_folder: gdrive:Reels/small-bets
+  disclosure: ai_generated

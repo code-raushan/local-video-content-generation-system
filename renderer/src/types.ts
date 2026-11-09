@@ -16,6 +16,8 @@ export type Scene = {
   shotSize?: "wide" | "medium" | "close" | "macro" | string;
   cameraMove?: string;
   patternInterrupt?: string;
+  chapter?: string;
+  chapterTitle?: string;
   words: Word[];
 };
 
@@ -41,7 +43,8 @@ export type ReelProps = {
   palette: Palette;
   scenes: Scene[];
   loopImage?: string | null;
-  captionMode?: "clean" | "editorial" | string;
+  captionMode?: "clean" | "editorial" | "documentary" | string;
+  mode?: "shorts" | "longform" | string;
   safeArea: { top: number; bottom: number };
   audio: { mix?: string | null };
 };

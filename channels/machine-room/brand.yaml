@@ -1,0 +1,30 @@
+handle: '@machineroom'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#58B7D8'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: engineering documentary still, cutaway and macro detail, cold steel
+  and warm practical light, deep focus, no people, no text
+visual_motifs:
+- jet engine cutaway on a dark stand
+- turbine blade macro under cold light
+- empty assembly line at dawn
+- control room with analogue gauges
+- steel bridge structure against fog
+- power grid substation at dusk
+- precision gear assembly on a workbench
+safe_area:
+  top: 80
+  bottom: 120
+grade:
+  contrast: 1.08
+  saturation: 0.92
+  grain: 0.06
+video_motifs: []

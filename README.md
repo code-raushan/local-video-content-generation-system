@@ -122,6 +122,30 @@ brew install tailscale               # phone access over a tailnet
 
 ---
 
+## Channel portfolio
+
+The repository ships with two seeded channels and five research-backed channels:
+
+| Channel | Mode | Niche |
+|---|---|---|
+| Signal / Noise (`tech-ai`) | Shorts | AI/business |
+| The Margin (`money`) | Shorts | money/finance |
+| Quiet Systems (`quiet-systems`) | Shorts | psychology/behaviour |
+| Small Bets (`small-bets`) | Shorts | business decisions |
+| The War Ledger (`war-ledger`) | Long-form | military history/geopolitics |
+| Before It Existed (`before-existed`) | Long-form | everyday history |
+| The Machine Room (`machine-room`) | Long-form | engineering explainers |
+
+The research and 30-day test plan are in `docs/NICHE_RESEARCH_NOV2026.md`.
+Long-form uses 1920×1080, chaptered scripts, one landscape still per chapter and
+the `Documentary` Remotion composition.
+
+```bash
+studio new --channel war-ledger \
+  --idea "How the Strait of Hormuz became a chokepoint" \
+  --template documentary --seconds 900
+```
+
 ## Setup
 
 ### One-command setup
@@ -471,6 +495,8 @@ studio perf learn` and `/api/telemetry`.
 ![Calendar week grid](docs/screenshots/calendar-grid.jpg)
 
 ![New channel configuration](docs/screenshots/new-channel.jpg)
+
+![Long-form documentary pilot](docs/screenshots/documentary.jpg)
 
 ![Content plan and hook lab](docs/screenshots/content-plan.jpg)
 

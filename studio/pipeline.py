@@ -158,6 +158,13 @@ class Ctx:
 
 # --------------------------------------------------------------------------- stages
 
+def _longform(ctx: Ctx) -> bool:
+    return (
+        str(ctx.template.get("mode") or "").lower() == "longform"
+        or str((ctx.channel.get("content") or {}).get("mode") or "").lower() == "longform"
+    )
+
+
 def stage_research(ctx: Ctx) -> None:
     ctx.report(0.05, "Gathering sources")
     brief = research.gather(ctx.project["idea"], ctx.channel)
@@ -168,19 +175,27 @@ def stage_research(ctx: Ctx) -> None:
 
 
 def stage_script(ctx: Ctx) -> None:
-    ctx.report(0.05, "Planning the reel")
+    ctx.report(0.05, "Planning the story")
     brief = Brief.model_validate(ctx.data("brief.json"))
-    plan = writer.plan_content(brief, ctx.channel, ctx.template, ctx.options)
+
+    if _longform(ctx):
+        from . import longform
+
+        ctx.report(0.15, "Drafting documentary chapters")
+        script = longform.write_longform(brief, ctx.channel, ctx.template, ctx.options)
+        plan = longform.plan_from_script(script, brief, ctx.channel)
+        content_score = longform.score_longform(script, plan, brief)
+    else:
+        plan = writer.plan_content(brief, ctx.channel, ctx.template, ctx.options)
+        ctx.report(0.25, "Drafting script")
+        script = writer.write_script(brief, ctx.channel, ctx.template, ctx.options, plan=plan)
+        ctx.report(0.75, "Scoring content")
+        content_score = writer.score_content(script, plan, brief, ctx.channel, ctx.options)
+
     ctx.write("content_plan.json", plan.model_dump())
     ctx.artifact("content_plan", ctx.dir / "content_plan.json")
-
-    ctx.report(0.25, "Drafting script")
-    script = writer.write_script(brief, ctx.channel, ctx.template, ctx.options, plan=plan)
     ctx.write("script.json", script.model_dump())
     ctx.artifact("script", ctx.dir / "script.json")
-
-    ctx.report(0.75, "Scoring content")
-    content_score = writer.score_content(script, plan, brief, ctx.channel, ctx.options)
     ctx.write("content_score.json", content_score.model_dump())
     ctx.artifact("content_score", ctx.dir / "content_score.json")
 
@@ -270,11 +285,15 @@ def stage_storyboard(ctx: Ctx) -> None:
     motion_backend = settings()["backends"].get("motion", "none")
     hero_safe = bool(ctx.options.get("hero_safe"))
     safe_hero_motifs = _safe_hero_motifs(ctx.channel) if hero_safe else []
+    longform = _longform(ctx)
     caption_mode = (
+        "documentary" if longform else
         (ctx.channel.get("content") or {}).get("caption_mode")
         or ctx.template.get("caption_mode")
         or "clean"
     )
+    width = 1920 if longform else settings()["render"]["width"]
+    height = 1080 if longform else settings()["render"]["height"]
     try:
         content_plan = ContentPlan.model_validate(ctx.data("content_plan.json") or {})
     except Exception:  # noqa: BLE001
@@ -286,7 +305,7 @@ def stage_storyboard(ctx: Ctx) -> None:
     default_heroes = int(
         ctx.options.get("hero_shots", (ctx.channel.get("defaults") or {}).get("hero_shots", 1))
     )
-    hero_budget = default_heroes if motion_backend != "none" else 0
+    hero_budget = default_heroes if (motion_backend != "none" and not longform) else 0
     hero_indices = set()
     if hero_budget >= 2:
         hero_indices = {0, max(1, len(script.scenes) - 3)}
@@ -297,8 +316,8 @@ def stage_storyboard(ctx: Ctx) -> None:
         duration = max(1.6, next_start - start)
         visual_type = "ai_video" if i in hero_indices else "still"
         transition = "zoom" if visual_type == "ai_video" or i == 0 else "fade"
-        if ctx.template.get("cut_style") == "hard":
-            transition = "cut" if i else "zoom"
+        if ctx.template.get("cut_style") == "hard" or longform:
+            transition = "cut" if i else "fade"
 
         planned = shot_plan[i] if i < len(shot_plan) else None
         shot_size = (planned.shot_size if planned else "medium").lower()
@@ -356,7 +375,9 @@ def stage_storyboard(ctx: Ctx) -> None:
             "shot_size": shot_size,
             "camera_move": camera_move,
             "purpose": shot_purpose,
-            "pattern_interrupt": pattern_interrupt,
+            "pattern_interrupt": "chapter_card" if longform and i and scene.chapter != script.scenes[i - 1].chapter else pattern_interrupt,
+            "chapter": scene.chapter,
+            "chapter_title": scene.chapter_title,
             "words": words[i] if i < len(words) else [],
             "image": None,
             "image_b": None,
@@ -368,12 +389,13 @@ def stage_storyboard(ctx: Ctx) -> None:
         "hook": script.hook,
         "channel": ctx.project["channel"],
         "template": ctx.project["template"],
-        "width": settings()["render"]["width"],
-        "height": settings()["render"]["height"],
+        "width": width,
+        "height": height,
         "fps": settings()["render"]["fps"],
         "total_duration": round(scenes[-1]["start"] + scenes[-1]["duration"], 3),
         "hero_safe": hero_safe,
         "caption_mode": caption_mode,
+        "mode": "longform" if longform else "shorts",
         "scenes": scenes,
         "audio": {
             "narration": rel(ctx.dir / "audio/narration.wav"),
@@ -381,7 +403,7 @@ def stage_storyboard(ctx: Ctx) -> None:
             "sfx": rel(ctx.dir / "audio/sfx.wav"),
         },
         "brand": {
-            "safe_area": brand.get("safe_area") or {"top": 220, "bottom": 320},
+            "safe_area": brand.get("safe_area") or ({"top": 80, "bottom": 120} if longform else {"top": 220, "bottom": 320}),
             "palette": channel_palette(ctx.channel),
         },
         "generated_by": script.generated_by,
@@ -408,6 +430,8 @@ def stage_stills(ctx: Ctx) -> None:
     still_dir.mkdir(parents=True, exist_ok=True)
     thumb_dir.mkdir(parents=True, exist_ok=True)
     backend = settings()["backends"].get("stills", "procedural")
+    longform = storyboard.mode == "longform"
+    chapter_images: dict[str, Path] = {}
     regen = ctx.options.get("regen_scenes") or []
     seed_bump = 7919 if regen else 0
     sharp_scores: list[tuple[float, int, Any, Path]] = []
@@ -437,11 +461,20 @@ def stage_stills(ctx: Ctx) -> None:
             sharp_scores.append((qc.image_sharpness(ROOT / existing["path"]), i, scene, ROOT / existing["path"]))
             continue
 
+        if longform and scene.chapter in chapter_images and not forced:
+            cached = chapter_images[scene.chapter]
+            scene.image = rel(cached)
+            thumb = thumb_dir / f"{scene.id}.jpg"
+            art.render_thumb(thumb, cached, width=480, height=270)
+            scene.thumb = rel(thumb)
+            ctx.artifact("still", cached, scene_id=scene.id, meta={"backend": backend, "reused": True})
+            continue
+
         if backend == "mflux":
             raw = still_dir / f"{scene.id}_raw.jpg"
             meta = local_models.flux_image(
                 scene.image_prompt, raw,
-                width=896, height=1600,
+                width=1600 if longform else 896, height=896 if longform else 1600,
                 seed=1000 + i * 37 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
                 steps=int(ctx.template.get("image_steps", 4)),
             )
@@ -454,15 +487,19 @@ def stage_stills(ctx: Ctx) -> None:
                 prompt=scene.image_prompt,
                 palette=palette,
                 seed=1000 + i * 37 + sum(ord(c) for c in storyboard.title[:20]),
+                width=1920 if longform else 1080,
+                height=1080 if longform else 1920,
             )
-        art.render_thumb(thumb, path)
+        art.render_thumb(thumb, path, width=480 if longform else 270, height=270 if longform else 480)
+        if longform:
+            chapter_images[scene.chapter] = path
         scene.image = rel(path)
         scene.thumb = rel(thumb)
         ctx.artifact("still", path, scene_id=scene.id, meta={"backend": backend})
         sharp_scores.append((qc.image_sharpness(path), i, scene, path))
 
         # Long scenes get a second visual so the cut rate stays high.
-        if scene.duration >= 6.2:
+        if scene.duration >= 6.2 and not longform:
             alt = still_dir / f"{scene.id}_b.jpg"
             if backend == "mflux":
                 alt_prompt = scene.image_prompt.replace(
@@ -777,6 +814,19 @@ def stage_assemble(ctx: Ctx) -> None:
             "Remotion is not installed. Run: cd renderer && npm install"
         )
     ctx.report(0.15, "Staging assets")
+    if storyboard.mode == "longform":
+        props = render.build_props(ctx.project, storyboard.model_dump(), ctx.channel, mix)
+        preview = ctx.dir / "renders/preview.mp4"
+        ctx.report(0.25, f"Rendering {human_time(props['duration'])} documentary")
+        render.render(
+            ctx.project["id"],
+            ROOT / "renderer/props" / f"{ctx.project['id']}.json",
+            preview, composition="Documentary", crf=21,
+        )
+        ctx.artifact("preview", preview)
+        ctx.report(1.0, "Documentary preview rendered", force=True)
+        return
+
     pass1 = ctx.dir / "renders/_pass1.mp4"
     props = render.build_props(ctx.project, storyboard.model_dump(), ctx.channel, mix)
     ctx.report(0.25, f"Rendering {human_time(props['duration'])} of video · pass 1")
@@ -851,7 +901,8 @@ def stage_master(ctx: Ctx) -> None:
         width=storyboard.width,
         height=storyboard.height,
         fps=storyboard.fps,
-        crf=int(settings()["render"].get("crf", 18)),
+        crf=max(int(settings()["render"].get("crf", 18)), 21) if storyboard.mode == "longform"
+        else int(settings()["render"].get("crf", 18)),
     )
     ctx.artifact("final", out)
 

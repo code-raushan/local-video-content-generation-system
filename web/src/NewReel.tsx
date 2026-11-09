@@ -31,6 +31,7 @@ export function NewReel({
   const channel = channels.find((c) => c.slug === channelSlug) ?? channels[0];
   const templates = channel?.templates ?? [];
   const activeTemplate = template || templates[0]?.id || "";
+  const isLongform = (channel?.content as { mode?: string } | undefined)?.mode === "longform";
 
   const canStart = useMemo(() => idea.trim().length >= 8 && channel, [idea, channel]);
 
@@ -45,7 +46,7 @@ export function NewReel({
         options: {
           target_seconds: seconds,
           hero_safe: heroSafe,
-          hero_shots: heroShotCount,
+          hero_shots: isLongform ? 0 : heroShotCount,
         },
       });
       notify("Production queued");
@@ -83,7 +84,7 @@ export function NewReel({
                   onClick={() => {
                     setChannelSlug(item.slug);
                     setTemplate("");
-                    setSeconds(item.defaults?.target_seconds ?? 24);
+                    setSeconds(item.defaults?.target_seconds ?? ((item.content as { mode?: string } | undefined)?.mode === "longform" ? 1080 : 24));
                   }}
                 >
                   <div className="channel-name">
@@ -197,68 +198,73 @@ export function NewReel({
             <div className="divider" />
             <div className="row wrap">
               <span className="tiny faint">Target length</span>
-              {[18, 22, 26, 32].map((value) => (
-                <button
-                  key={value}
-                  className="chip"
-                  style={
-                    seconds === value
-                      ? { borderColor: "var(--accent)", color: "var(--text)" }
-                      : undefined
-                  }
-                  onClick={() => setSeconds(value)}
-                >
-                  {value}s
-                </button>
-              ))}
-            </div>
-
-            <div className="divider" />
-            <div className="row wrap" style={{ justifyContent: "space-between" }}>
-              <span className="tiny faint">AI hero clips</span>
-              <div className="chips">
-                {[0, 1, 2].map((value) => (
-                  <button
-                    key={value}
-                    className="chip"
-                    style={
-                      heroShotCount === value
+              {isLongform
+                ? [8, 12, 15, 18, 22, 25].map((minutes) => (
+                    <button
+                      key={minutes}
+                      className="chip"
+                      style={seconds === minutes * 60
                         ? { borderColor: "var(--accent)", color: "var(--text)" }
-                        : undefined
-                    }
-                    onClick={() => setHeroShotCount(value)}
-                  >
-                    {value === 0 ? "Off" : `${value} clip${value > 1 ? "s" : ""}`}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="tiny faint" style={{ marginTop: 6, lineHeight: 1.45 }}>
-              One hero clip is recommended. Two doubles motion time; off uses designed
-              camera moves on every still.
+                        : undefined}
+                      onClick={() => setSeconds(minutes * 60)}
+                    >
+                      {minutes}m
+                    </button>
+                  ))
+                : [18, 22, 26, 32].map((value) => (
+                    <button
+                      key={value}
+                      className="chip"
+                      style={seconds === value
+                        ? { borderColor: "var(--accent)", color: "var(--text)" }
+                        : undefined}
+                      onClick={() => setSeconds(value)}
+                    >
+                      {value}s
+                    </button>
+                  ))}
             </div>
 
-            <label
-              className="row"
-              style={{ alignItems: "flex-start", gap: 10, cursor: "pointer", marginTop: 14 }}
-            >
-              <input
-                type="checkbox"
-                checked={heroSafe}
-                onChange={(event) => setHeroSafe(event.target.checked)}
-                style={{ marginTop: 2 }}
-              />
-              <span>
-                <span style={{ fontSize: 12.5, fontWeight: 600 }}>Hero-safe shot</span>
-                <span
-                  className="tiny faint"
-                  style={{ display: "block", marginTop: 3, lineHeight: 1.45 }}
-                >
-                  Wide architecture or landscape, no people, hands or faces. Recommended
-                  for LTX image-to-video.
-                </span>
-              </span>
-            </label>
+            {!isLongform ? (
+              <>
+                <div className="divider" />
+                <div className="row wrap" style={{ justifyContent: "space-between" }}>
+                  <span className="tiny faint">AI hero clips</span>
+                  <div className="chips">
+                    {[0, 1, 2].map((value) => (
+                      <button
+                        key={value}
+                        className="chip"
+                        style={heroShotCount === value
+                          ? { borderColor: "var(--accent)", color: "var(--text)" }
+                          : undefined}
+                        onClick={() => setHeroShotCount(value)}
+                      >
+                        {value === 0 ? "Off" : `${value} clip${value > 1 ? "s" : ""}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="tiny faint" style={{ marginTop: 6, lineHeight: 1.45 }}>
+                  One hero clip is recommended. Two doubles motion time; off uses designed
+                  camera moves on every still.
+                </div>
+
+                <label className="row" style={{ alignItems: "flex-start", gap: 10, cursor: "pointer", marginTop: 14 }}>
+                  <input type="checkbox" checked={heroSafe} onChange={(event) => setHeroSafe(event.target.checked)} style={{ marginTop: 2 }} />
+                  <span>
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>Hero-safe shot</span>
+                    <span className="tiny faint" style={{ display: "block", marginTop: 3, lineHeight: 1.45 }}>
+                      Wide architecture or landscape, no people, hands or faces. Recommended for LTX image-to-video.
+                    </span>
+                  </span>
+                </label>
+              </>
+            ) : (
+              <div className="tiny faint" style={{ marginTop: 12, lineHeight: 1.5 }}>
+                Long-form documentary mode: 16:9, chaptered narration, one landscape still per chapter, no hero clip.
+              </div>
+            )}
           </div>
         </div>
 
@@ -302,7 +308,9 @@ export function NewReel({
             </div>
             <div className="row tiny faint" style={{ marginTop: 7 }}>
               <span>Target</span>
-              <b style={{ marginLeft: "auto", color: "var(--text)" }}>{seconds}s · 9:16</b>
+              <b style={{ marginLeft: "auto", color: "var(--text)" }}>
+                {isLongform ? `${Math.round(seconds / 60)}m · 16:9` : `${seconds}s · 9:16`}
+              </b>
             </div>
             <button
               className="btn btn-primary"

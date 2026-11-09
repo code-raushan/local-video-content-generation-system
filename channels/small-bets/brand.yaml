@@ -1,0 +1,30 @@
+handle: '@smallbets'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#7BE0AD'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: cinematic business documentary still, motivated practical light, deep
+  focus, restrained colour, 35mm, no text or logos
+visual_motifs:
+- empty boardroom at night, one light on
+- cap table and coffee on a long table
+- warehouse aisle at dawn
+- elevator doors opening onto an empty floor
+- handwritten numbers on a glass wall
+- a single chair facing a city window
+- loading dock at blue hour
+safe_area:
+  top: 220
+  bottom: 320
+grade:
+  contrast: 1.05
+  saturation: 0.88
+  grain: 0.07
+video_motifs: []

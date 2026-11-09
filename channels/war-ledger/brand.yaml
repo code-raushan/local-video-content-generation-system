@@ -1,0 +1,30 @@
+handle: '@warledger'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#C94F3D'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: archival documentary still, desaturated, film grain, maps and infrastructure,
+  no people, no faces, no text
+visual_motifs:
+- wide port at dawn, cranes and container ships
+- empty rail yard with freight cars
+- topographic map on a dark table
+- oil terminal in cold light
+- airfield at dusk, no people
+- border checkpoint in fog
+- convoy route through a mountain pass
+safe_area:
+  top: 80
+  bottom: 120
+grade:
+  contrast: 1.08
+  saturation: 0.92
+  grain: 0.06
+video_motifs: []

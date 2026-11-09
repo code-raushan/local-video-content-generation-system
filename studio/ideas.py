@@ -29,8 +29,28 @@ Rules:
 """
 
 
+
+LONGFORM_SYSTEM = """You are a documentary commissioner for a faceless YouTube channel.
+Propose specific, researchable 12-25 minute episode ideas, not topic summaries.
+
+Return ONLY JSON:
+{"ideas": [{"title": str, "angle": str, "promise": str, "tension": str,
+            "hook": str, "hook_type": str, "why_it_works": str,
+            "score": 1-5, "format": "documentary"}]}
+
+Rules:
+- One clear system, event, place or everyday object per episode.
+- The title should promise a concrete investigation, not a broad theme.
+- The cold-open hook must land an anomaly in one sentence.
+- The tension must be a real interpretive disagreement, not a generic mystery.
+- Prefer topics with maps, infrastructure, archives, machines or period interiors.
+- No fabricated numbers, dates, quotes or named claims.
+- Return the requested count only.
+"""
+
 def generate(channel_slug: str, count: int = 6, seed_topic: str | None = None) -> list[dict[str, Any]]:
     channel = load_channel(channel_slug)
+    longform = str((channel.get("content") or {}).get("mode") or "").lower() == "longform"
     if not llm.available():
         return _fallback(channel, count)
 
@@ -48,9 +68,14 @@ def generate(channel_slug: str, count: int = 6, seed_topic: str | None = None) -
         "duration_policy": channel.get("content", {}).get("duration_policy"),
         "count": count,
         "seed_topic": seed_topic or "",
+        "target_minutes": (channel.get("content") or {}).get("target_minutes"),
     }
     try:
-        data = llm.json_chat(SYSTEM, json.dumps(prompt, indent=2), temperature=0.9, max_tokens=1600)
+        data = llm.json_chat(
+            LONGFORM_SYSTEM if longform else SYSTEM,
+            json.dumps(prompt, indent=2), temperature=0.9,
+            max_tokens=3200 if longform else 1600,
+        )
     except Exception:  # noqa: BLE001 - a rate limit should not kill the calendar
         return _fallback(channel, count)
     ideas = []
@@ -60,6 +85,8 @@ def generate(channel_slug: str, count: int = 6, seed_topic: str | None = None) -
             continue
         allowed = channel.get("defaults", {}).get("template_pool") or []
         fmt = str(item.get("format") or "").strip()
+        if longform and "documentary" in allowed:
+            fmt = "documentary"
         if allowed and fmt not in allowed:
             fmt = str(allowed[0])
         ideas.append({

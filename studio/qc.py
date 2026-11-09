@@ -306,10 +306,14 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
     def add(item_id: str, label: str, status: str, detail: str = "", value: str | None = None):
         items.append(QCItem(id=item_id, label=label, status=status, detail=detail, value=value))
 
-    if width == 1080 and height == 1920:
-        add("aspect", "9:16 1080×1920", "pass", value=f"{width}×{height}")
+    longform = storyboard.get("mode") == "longform"
+    expected_w = int(storyboard.get("width") or (1920 if longform else 1080))
+    expected_h = int(storyboard.get("height") or (1080 if longform else 1920))
+    aspect_label = "16:9 1920×1080" if longform else "9:16 1080×1920"
+    if width == expected_w and height == expected_h:
+        add("aspect", aspect_label, "pass", value=f"{width}×{height}")
     else:
-        add("aspect", "9:16 1080×1920", "fail", f"got {width}×{height}", f"{width}×{height}")
+        add("aspect", aspect_label, "fail", f"got {width}×{height}", f"{width}×{height}")
 
     if abs(fps - 30) < 0.5:
         add("fps", "30 fps", "pass", value=f"{fps:.2f}")
@@ -363,7 +367,7 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
     else:
         add("loudness", "Loudness −16 LUFS", "warn", "could not measure")
 
-    ssim = _loop_ssim(video)
+    ssim = None if longform else _loop_ssim(video)
     if ssim is not None:
         metrics["loop_ssim"] = round(ssim, 4)
         if ssim >= 0.72:
@@ -377,10 +381,11 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
         (float(s.get("duration", 0)) / (2 if s.get("image_b") else 1) for s in scenes),
         default=0,
     )
-    if longest <= 6.5:
-        add("pacing", "Cuts every ≤ 6.5s", "pass", value=f"longest {longest:.1f}s")
+    pacing_limit = 14.0 if longform else 6.5
+    if longest <= pacing_limit:
+        add("pacing", f"Scenes ≤ {pacing_limit:.1f}s", "pass", value=f"longest {longest:.1f}s")
     else:
-        add("pacing", "Cuts every ≤ 6.5s", "warn", f"longest scene {longest:.1f}s",
+        add("pacing", f"Scenes ≤ {pacing_limit:.1f}s", "warn", f"longest scene {longest:.1f}s",
             f"{longest:.1f}s")
 
     missing_words = [s["id"] for s in scenes if not s.get("words")]
@@ -391,10 +396,11 @@ def inspect(video: Path, storyboard: dict[str, Any]) -> QCReport:
         add("captions", "Captions on every scene", "pass",
             value=f"{len(scenes)} scenes")
 
-    dense = [s["id"] for s in scenes if len(str(s.get("caption", "")).split()) > 4]
+    caption_limit = 7 if longform else 4
+    dense = [s["id"] for s in scenes if len(str(s.get("caption", "")).split()) > caption_limit]
     if dense:
         add("caption_length", "Captions stay short", "warn",
-            f"{len(dense)} over 4 words: {', '.join(dense[:3])}")
+            f"{len(dense)} over {caption_limit} words: {', '.join(dense[:3])}")
     else:
         add("caption_length", "Captions stay short", "pass")
 

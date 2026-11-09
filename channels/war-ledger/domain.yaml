@@ -1,0 +1,29 @@
+research:
+  source_packs: [arxiv, hacker_news, company_engineering_blogs, semianalysis]
+  preferred_recency_days: 45
+  require_primary_source: true
+
+claims:
+  require_citation: true
+  forbid_unsourced_stats: true
+  hedging_style: direct
+
+vocabulary:
+  use: [latency, tokens per second, gross margin, distribution, moat, constraint]
+  avoid: [revolutionary, unprecedented, seamless, game-changer, paradigm shift]
+
+hashtags: [ai, tech, startups, engineering, llm, infrastructure]
+
+compliance:
+  disclaimers: []
+  restricted_topics: [unreleased product claims, personal medical advice]
+  disclosure: ai_generated
+
+rubric:
+  weights:
+    novelty: 0.30
+    specificity: 0.25
+    stakes: 0.20
+    visual_potential: 0.15
+    rhythm: 0.10
+  min_hook_score: 4.0

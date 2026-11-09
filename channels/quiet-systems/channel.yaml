@@ -1,0 +1,55 @@
+slug: quiet-systems
+name: Quiet Systems
+niche: psychology_behavior
+positioning: The hidden mechanics behind why people do what they do, told as a 20-second
+  behavior teardown.
+audience: curious professionals, managers, designers
+promise: you will see the system behind the behavior
+language: en
+tone:
+- calm
+- precise
+- surprising
+point_of_view: Behavior is a system, not a personality.
+banned_angles:
+- stock tips
+- get-rich-quick framing
+- predictions without a mechanism
+defaults:
+  template_pool:
+  - myth_reality
+  - three_mistakes
+  - contrarian
+  - what_if
+  - loop_essay
+  target_seconds: 22
+  sfx_style: minimal
+  hero_shots: 1
+  cta: Follow for the parts the headlines skip.
+  music:
+    bpm: 92
+    energy: 0.3
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: shorts
+  orientation: vertical
+  caption_mode: clean
+  series_name: Quiet Systems
+  cold_open: The behavior is not random.
+  sign_off: Follow for the system behind the behavior.
+  format_rotation:
+    myth_reality: 0.3
+    three_mistakes: 0.25
+    contrarian: 0.2
+    what_if: 0.15
+    loop_essay: 0.1
+  target_minutes: 0.4
+cadence:
+  per_night: 3
+  publish_window: 07:00-09:00
+publishing:
+  drive_folder: gdrive:Reels/quiet-systems
+  disclosure: ai_generated

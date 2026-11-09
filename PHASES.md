@@ -185,3 +185,14 @@ auto-repair 4.8 → 5.1; private-credit reel now QC 100.
 - [x] New-channel page with identity, editorial position, brand and source bundle
 - [x] `POST /api/channels` for unlimited channel bundles
 - [x] Batch format rotation guard against two identical formats in a row
+
+
+## P15 — Long-form documentary foundation — `[x]`
+
+- [x] Chaptered 24-scene documentary writer with cold open and consequence ending
+- [x] 16:9 storyboard, chapter fields and landscape chapter stills
+- [x] `Documentary` Remotion composition with chapter cards and lower thirds
+- [x] Long-form QC: 1920×1080, duration, pacing and caption limits
+- [x] Five research-backed channels: Quiet Systems, Small Bets, The War Ledger, Before It Existed, The Machine Room
+- [x] 6.9-minute Hormuz pilot rendered end to end
+- [ ] Full 15–25 minute production run and thumbnail package

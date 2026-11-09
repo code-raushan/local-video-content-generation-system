@@ -1,0 +1,22 @@
+{
+  "id": "documentary",
+  "name": "Documentary",
+  "description": "A chaptered 16:9 faceless documentary: cold open, 5-8 chapters, maps and archive-style visuals, consequence-led ending.",
+  "target_seconds": 1080,
+  "max_seconds": 1800,
+  "min_seconds": 360,
+  "beats": ["cold_open", "context", "chapter_1", "chapter_2", "chapter_3", "turn", "consequence", "ending"],
+  "cut_style": "cinematic",
+  "caption_style": "documentary",
+  "caption_mode": "documentary",
+  "hook_style": "cold_open",
+  "mode": "longform",
+  "orientation": "landscape",
+  "layers": { "ai_video": 0.0, "stills": 0.75, "graphics": 0.25 },
+  "music": { "bpm": 78, "energy": 0.26 },
+  "content": {
+    "share_trigger": "surprise",
+    "save_trigger": "framework",
+    "comment_prompt": "What would you add to the ledger?"
+  }
+}
