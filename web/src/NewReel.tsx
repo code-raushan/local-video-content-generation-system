@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { api, Channel, Idea, ProjectDetail } from "./api";
+import { channelMode, modeLabel } from "./modes";
 
 const EXAMPLES = [
   "Why Nvidia dominates AI infrastructure",
@@ -13,12 +14,14 @@ export function NewReel({
   channels,
   notify,
   onCreated,
+  initialChannel,
 }: {
   channels: Channel[];
   notify: (message: string, error?: boolean) => void;
   onCreated: (project: ProjectDetail) => void;
+  initialChannel?: string;
 }) {
-  const [channelSlug, setChannelSlug] = useState(channels[0]?.slug ?? "");
+  const [channelSlug, setChannelSlug] = useState(initialChannel ?? channels[0]?.slug ?? "");
   const [idea, setIdea] = useState("");
   const [template, setTemplate] = useState("");
   const [seconds, setSeconds] = useState(channels[0]?.defaults?.target_seconds ?? 24);
@@ -62,10 +65,11 @@ export function NewReel({
     <div className="page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">New reel</h1>
+          <h1 className="page-title">{isLongform ? "New documentary" : "New reel"}</h1>
           <p className="page-sub">
-            Start with an idea, not a prompt. The writer handles hook, structure and shot list;
-            you review the story before any expensive rendering happens.
+            {isLongform
+              ? "A chaptered 16:9 documentary: research, cold open, chapters and long-form render."
+              : "Start with an idea, not a prompt. The writer handles hook, structure and shot list; you review the story before any expensive rendering happens."}
           </p>
         </div>
       </div>
@@ -87,12 +91,14 @@ export function NewReel({
                     setSeconds(item.defaults?.target_seconds ?? ((item.content as { mode?: string } | undefined)?.mode === "longform" ? 1080 : 24));
                   }}
                 >
-                  <div className="channel-name">
-                    <span
-                      className="swatch"
-                      style={{ background: item.palette?.accent ?? "#888" }}
-                    />
-                    {item.name}
+                  <div className="row" style={{ alignItems: "center", gap: 8 }}>
+                    <div className="channel-name">
+                      <span className="swatch" style={{ background: item.palette?.accent ?? "#888" }} />
+                      {item.name}
+                    </div>
+                    <span className={`pill ${channelMode(item) === "longform" ? "warn" : "neutral"}`}>
+                      {modeLabel(channelMode(item))}
+                    </span>
                   </div>
                   <div className="channel-desc">
                     {item.positioning || item.niche}
@@ -272,18 +278,31 @@ export function NewReel({
           <div className="card card-pad">
             <div className="card-title">Production plan</div>
             <div className="stack" style={{ marginTop: 14, gap: 11 }}>
-              {[
-                ["Research", "Sourced claims, or a clearly marked unverified brief"],
-                ["Content plan", "Promise, hook variants, retention map, shot plan"],
-                ["Script", "Structure, scene narration, loop line"],
-                ["Voice + timing", "Narration drives every duration"],
-                ["Keyframes", "One visual per scene, on-brand"],
-                ["Hook lab", "Top hooks as 3-second test clips"],
-                ["Review A", "You approve the story before spend"],
-                ["Motion + sound", "Camera moves, score, sound design"],
-                ["Edit", "Remotion composition at 1080×1920"],
-                ["Review B", "Watch the cut, regenerate scenes, export"],
-              ].map(([name, note], index) => (
+              {(isLongform
+                ? [
+                    ["Research", "Sourced claims or a clearly marked unverified brief"],
+                    ["Content plan", "Promise, chapters and documentary shot plan"],
+                    ["Script", "Cold open, chapters and consequence-led ending"],
+                    ["Voice + timing", "Narration drives chapter timing"],
+                    ["Keyframes", "One landscape still per chapter, reused with motion"],
+                    ["Review A", "You approve the chapters before render"],
+                    ["Motion + sound", "Camera moves, score and sound design"],
+                    ["Edit", "Documentary composition at 1920×1080"],
+                    ["Review B", "Watch the cut, regenerate chapters, export"],
+                  ]
+                : [
+                    ["Research", "Sourced claims, or a clearly marked unverified brief"],
+                    ["Content plan", "Promise, hook variants, retention map, shot plan"],
+                    ["Script", "Structure, scene narration, loop line"],
+                    ["Voice + timing", "Narration drives every duration"],
+                    ["Keyframes", "One visual per scene, on-brand"],
+                    ["Hook lab", "Top hooks as 3-second test clips"],
+                    ["Review A", "You approve the story before spend"],
+                    ["Motion + sound", "Camera moves, score, sound design"],
+                    ["Edit", "Remotion composition at 1080×1920"],
+                    ["Review B", "Watch the cut, regenerate scenes, export"],
+                  ]
+              ).map(([name, note], index) => (
                 <div className="row" key={name} style={{ alignItems: "flex-start" }}>
                   <div className="scene-num">{String(index + 1).padStart(2, "0")}</div>
                   <div>

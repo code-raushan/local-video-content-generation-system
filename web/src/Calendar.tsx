@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { api, Channel, Idea, ProjectDetail } from "./api";
+import { channelMode } from "./modes";
 
 type CalendarIdea = Idea & { date: string };
 
@@ -46,6 +47,7 @@ export function Calendar({
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState<string | null>(null);
   const [active, setActive] = useState<CalendarIdea | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api.channels().then((next) => {
@@ -54,14 +56,24 @@ export function Calendar({
     }).catch((error) => notify(String(error), true));
   }, []);
 
-  const load = async (slug = channelSlug, count = days) => {
+  const load = async (slug = channelSlug, count = days, refresh = false) => {
     if (!slug) return;
+    const key = `studio.calendar.${slug}.${count}`;
+    if (!refresh) {
+      try {
+        const cached = JSON.parse(window.localStorage.getItem(key) || "null");
+        if (Array.isArray(cached) && cached.length) setIdeas(cached);
+      } catch { /* ignore a bad cache */ }
+    }
     setBusy(true);
+    setError(null);
     try {
-      const result = await api.calendar(slug, count);
+      const result = await api.calendar(slug, count, refresh);
       setIdeas(result.ideas);
-    } catch (error) {
-      notify(String(error), true);
+      window.localStorage.setItem(key, JSON.stringify(result.ideas));
+    } catch (err) {
+      setError(String(err));
+      notify(String(err), true);
     } finally {
       setBusy(false);
     }
@@ -107,7 +119,7 @@ export function Calendar({
         </div>
         <div className="page-actions">
           <span className="pill neutral">{rangeLabel(ideas)}</span>
-          <button className="btn" disabled={busy} onClick={() => load()}>
+          <button className="btn" disabled={busy} onClick={() => load(channelSlug, days, true)}>
             {busy ? "Planning…" : "Refresh"}
           </button>
         </div>
@@ -126,7 +138,7 @@ export function Calendar({
                   : undefined}
                 onClick={() => setChannelSlug(channel.slug)}
               >
-                {channel.name}
+                {channel.name}{channelMode(channel) === "longform" ? " · Long" : ""}
               </button>
             ))}
           </div>
@@ -150,6 +162,24 @@ export function Calendar({
           </div>
         </div>
       </div>
+
+      {error ? <div className="error-box" style={{ marginBottom: 12 }}>{error}</div> : null}
+
+      {busy && !ideas.length ? (
+        <div className="calendar-loading">Generating this period’s plan… usually 10–20 seconds.</div>
+      ) : null}
+      {busy && !ideas.length ? (
+        <div className="calendar-board calendar-skeleton-board">
+          {Array.from({ length: days }, (_, index) => (
+            <div className="calendar-cell calendar-skeleton" key={`skeleton-${index}`}>
+              <div className="skeleton-line" style={{ width: "34%" }} />
+              <div className="skeleton-line" style={{ width: "72%", marginTop: 12 }} />
+              <div className="skeleton-line" style={{ width: "88%", marginTop: 8 }} />
+              <div className="skeleton-line" style={{ width: "60%", marginTop: 8 }} />
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {ideas.length ? (
         <div className="calendar-board">

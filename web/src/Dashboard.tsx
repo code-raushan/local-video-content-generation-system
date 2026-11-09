@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Channel, Health, Project, fileUrl, timeAgo } from "./api";
 import { Route, StatusPill } from "./components";
+import { modeLabel, modeShort, projectMode } from "./modes";
 
 export function Dashboard({
   projects,
@@ -9,6 +10,7 @@ export function Dashboard({
   health,
   title,
   subtitle,
+  channelSlug,
 }: {
   projects: Project[];
   channels: Channel[];
@@ -16,12 +18,22 @@ export function Dashboard({
   health: Health | null;
   title?: string;
   subtitle?: string;
+  channelSlug?: string;
 }) {
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<string>(channelSlug ?? "all");
+  const [modeFilter, setModeFilter] = useState<"all" | "shorts" | "longform">("all");
+  const newRoute: Route = channelSlug ? { name: "new", channel: channelSlug } : { name: "new" };
+
+  useEffect(() => {
+    if (channelSlug) setFilter(channelSlug);
+  }, [channelSlug]);
 
   const filtered = useMemo(
-    () => (filter === "all" ? projects : projects.filter((p) => p.channel === filter)),
-    [projects, filter],
+    () => projects.filter((p) =>
+      (filter === "all" || p.channel === filter)
+      && (modeFilter === "all" || projectMode(p, channels) === modeFilter),
+    ),
+    [projects, filter, modeFilter, channels],
   );
 
   const active = projects.filter((p) => ["queued", "running"].includes(p.status)).length;
@@ -36,12 +48,12 @@ export function Dashboard({
           <h1 className="page-title">{title ?? "Studio"}</h1>
           <p className="page-sub">
             {subtitle ??
-              "One idea in, one finished vertical video out. Two review gates, everything else runs locally."}
+              "One idea in, one finished video out — Reels/Shorts or long-form. Two review gates, everything else runs locally."}
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-primary" onClick={() => navigate({ name: "new" })}>
-            New reel
+          <button className="btn btn-primary" onClick={() => navigate(newRoute)}>
+            New video
           </button>
         </div>
       </div>
@@ -79,6 +91,17 @@ export function Dashboard({
         <h2>{title ?? "Productions"}</h2>
         <span className="count">{filtered.length}</span>
         <div className="chips" style={{ marginLeft: "auto" }}>
+          {(["all", "shorts", "longform"] as const).map((mode) => (
+            <button
+              key={mode}
+              className="chip"
+              style={modeFilter === mode ? { borderColor: "var(--accent)", color: "var(--text)" } : undefined}
+              onClick={() => setModeFilter(mode)}
+            >
+              {mode === "all" ? "All formats" : modeLabel(mode)}
+            </button>
+          ))}
+          <span className="chip-divider" />
           <button
             className="chip"
             style={filter === "all" ? { borderColor: "var(--accent)", color: "var(--text)" } : undefined}
@@ -109,9 +132,9 @@ export function Dashboard({
           <button
             className="btn btn-sm"
             style={{ marginTop: 14 }}
-            onClick={() => navigate({ name: "new" })}
+            onClick={() => navigate(newRoute)}
           >
-            Start the first reel
+            Start the first video
           </button>
         </div>
       ) : (
@@ -143,6 +166,9 @@ export function Dashboard({
                   <div className="overlay" />
                   <div className="thumb-top">
                     <StatusPill status={project.status} />
+                    <span className={`pill ${projectMode(project, channels) === "longform" ? "warn" : "neutral"}`}>
+                      {modeShort(projectMode(project, channels))}
+                    </span>
                   </div>
                   <div className="thumb-bottom">
                     <div className="row tiny" style={{ color: "rgba(237,235,229,.72)" }}>
@@ -160,16 +186,18 @@ export function Dashboard({
                   <div className="project-meta">
                     <span className="mono">{project.template}</span>
                     <span>·</span>
+                    <span>{modeShort(projectMode(project, channels))}</span>
+                    <span>·</span>
                     <span>{project.stage ?? project.status}</span>
                   </div>
                 </div>
               </div>
             );
           })}
-          <div className="new-card" onClick={() => navigate({ name: "new" })}>
+          <div className="new-card" onClick={() => navigate(newRoute)}>
             <div className="new-plus">+</div>
-            <div style={{ fontWeight: 600 }}>New reel</div>
-            <div className="tiny faint">idea → script → cut</div>
+            <div style={{ fontWeight: 600 }}>New video</div>
+            <div className="tiny faint">Reels/Shorts or long-form</div>
           </div>
         </div>
       )}

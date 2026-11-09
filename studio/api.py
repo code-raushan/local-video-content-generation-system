@@ -19,6 +19,7 @@ from . import automation, db, hooks, ideas, models, notify, performance, pipelin
 from . import channels as channel_config
 from .config import (
     ROOT,
+    VAR,
     WEB_DIST,
     list_channels,
     load_channel,
@@ -112,6 +113,7 @@ class NewChannel(BaseModel):
     point_of_view: str = ""
     accent: str = ""
     handle: str = ""
+    mode: str = "shorts"
 
 
 class PerformanceIn(BaseModel):
@@ -230,6 +232,7 @@ def create_channel(body: NewChannel) -> dict[str, Any]:
             body.name, slug=body.slug, source=body.source, niche=body.niche,
             positioning=body.positioning, audience=body.audience, tone=body.tone,
             point_of_view=body.point_of_view, accent=body.accent, handle=body.handle,
+            mode=body.mode,
         )
     except FileExistsError as exc:
         raise HTTPException(409, str(exc)) from None
@@ -261,7 +264,8 @@ def channel_detail(slug: str) -> dict[str, Any]:
 
 
 @app.get("/api/calendar")
-def calendar(channel: str, days: int = 7, start: str | None = None) -> dict[str, Any]:
+def calendar(channel: str, days: int = 7, start: str | None = None,
+             refresh: bool = False) -> dict[str, Any]:
     from datetime import date, timedelta
 
     try:
@@ -273,15 +277,29 @@ def calendar(channel: str, days: int = 7, start: str | None = None) -> dict[str,
         first = date.fromisoformat(start) if start else date.today()
     except ValueError:
         raise HTTPException(400, "start must be YYYY-MM-DD") from None
+
+    cache_dir = VAR / "calendar"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_path = cache_dir / f"{channel}-{count}-{first.isoformat()}.json"
+    if cache_path.exists() and not refresh:
+        try:
+            cached = json.loads(cache_path.read_text())
+            if cached.get("start_date") == first.isoformat() and cached.get("ideas"):
+                return cached
+        except Exception:  # noqa: BLE001
+            pass
+
     items = ideas.generate(channel, count)
     for index, item in enumerate(items):
         item["date"] = (first + timedelta(days=index)).isoformat()
-    return {
+    payload = {
         "channel": channel,
         "start_date": first.isoformat(),
         "days": count,
         "ideas": items,
     }
+    cache_path.write_text(json.dumps(payload, indent=2, sort_keys=True))
+    return payload
 
 
 @app.get("/api/ideas")
@@ -321,8 +339,17 @@ def projects(channel: str | None = None, limit: int = 50) -> list[dict[str, Any]
             (a["path"] for a in artifacts if a["kind"] == "cover"), None
         )
         payload["thumb"] = _first_thumb(artifacts)
+        payload["mode"] = _channel_mode(payload["channel"])
         out.append(payload)
     return out
+
+
+def _channel_mode(slug: str) -> str:
+    try:
+        content = load_channel(slug).get("content") or {}
+    except Exception:  # noqa: BLE001
+        return "shorts"
+    return "longform" if str(content.get("mode") or "").lower() == "longform" else "shorts"
 
 
 def _first_thumb(artifacts: list[dict[str, Any]]) -> str | None:
@@ -360,6 +387,7 @@ def project_detail(project_id: str) -> dict[str, Any]:
     payload["content_plan"] = read_json(directory / "content_plan.json")
     payload["content_score"] = read_json(directory / "content_score.json")
     payload["storyboard"] = read_json(directory / "storyboard.json")
+    payload["mode"] = _channel_mode(payload["channel"])
     payload["chapters"] = [
         {"stage": stage, "label": label, "order": i}
         for i, (stage, label) in enumerate(pipeline.STAGES)

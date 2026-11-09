@@ -186,6 +186,7 @@ export type Project = {
   title: string;
   idea: string;
   template: string;
+  mode?: "shorts" | "longform";
   status: string;
   stage?: string | null;
   error?: string | null;
@@ -368,9 +369,9 @@ export const api = {
   projects: () => req<Project[]>("/projects?limit=60"),
   ideas: (channel: string, n = 6) =>
     req<{ ideas: Idea[] }>(`/ideas?channel=${encodeURIComponent(channel)}&n=${n}`),
-  calendar: (channel: string, days = 7) =>
+  calendar: (channel: string, days = 7, refresh = false) =>
     req<{ channel: string; start_date: string; days: number; ideas: (Idea & { date: string })[] }>(
-      `/calendar?channel=${encodeURIComponent(channel)}&days=${days}`,
+      `/calendar?channel=${encodeURIComponent(channel)}&days=${days}${refresh ? "&refresh=true" : ""}`,
     ),
   createChannel: (body: Record<string, unknown>) =>
     req<Channel>("/channels", { method: "POST", body: JSON.stringify(body) }),

@@ -15,7 +15,7 @@ import {
 
 export type Route =
   | { name: "dashboard" }
-  | { name: "new" }
+  | { name: "new"; channel?: string }
   | { name: "review" }
   | { name: "queue" }
   | { name: "settings" }
@@ -27,7 +27,7 @@ export type Route =
 
 function parse(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  if (parts[0] === "new") return { name: "new" };
+  if (parts[0] === "new") return { name: "new", channel: parts[1] };
   if (parts[0] === "review") return { name: "review" };
   if (parts[0] === "queue") return { name: "queue" };
   if (parts[0] === "settings") return { name: "settings" };
@@ -52,7 +52,9 @@ export function useRoute(): [Route, (route: Route) => void] {
         ? `#/p/${next.id}`
         : next.name === "channel"
           ? `#/c/${next.slug}`
-          : `#/${next.name === "dashboard" ? "" : next.name}`;
+          : next.name === "new" && next.channel
+            ? `#/new/${next.channel}`
+            : `#/${next.name === "dashboard" ? "" : next.name}`;
     if (window.location.hash === hash) setRoute(next);
     else window.location.hash = hash;
   };

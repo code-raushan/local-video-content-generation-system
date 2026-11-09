@@ -7,6 +7,7 @@ import { Settings } from "./Settings";
 import { Performance } from "./Performance";
 import { Calendar } from "./Calendar";
 import { NewChannel } from "./NewChannel";
+import { channelMode, modeLabel } from "./modes";
 import { Toast, useRoute } from "./components";
 
 export function App() {
@@ -65,7 +66,7 @@ export function App() {
             className={`nav-item ${route.name === "new" ? "active" : ""}`}
             onClick={() => navigate({ name: "new" })}
           >
-            <span className="nav-dot" /> New reel
+            <span className="nav-dot" /> New video
           </div>
           <div
             className={`nav-item ${route.name === "review" ? "active" : ""}`}
@@ -100,20 +101,25 @@ export function App() {
             <span className="nav-dot" /> Settings
           </div>
 
-          <div className="nav-label">Channels</div>
-          {channels.map((channel) => (
-            <div
-              key={channel.slug}
-              className={`nav-item ${route.name === "channel" && route.slug === channel.slug ? "active" : ""}`}
-              onClick={() => navigate({ name: "channel", slug: channel.slug })}
-            >
-              <span
-                className="swatch"
-                style={{ background: channel.palette?.accent ?? "#888" }}
-              />
-              {channel.name}
-            </div>
-          ))}
+          {(["shorts", "longform"] as const).map((mode) => {
+            const group = channels.filter((channel) => channelMode(channel) === mode);
+            if (!group.length) return null;
+            return (
+              <React.Fragment key={mode}>
+                <div className="nav-label">{mode === "longform" ? "Long-form channels" : "Reels / Shorts channels"}</div>
+                {group.map((channel) => (
+                  <div
+                    key={channel.slug}
+                    className={`nav-item ${route.name === "channel" && route.slug === channel.slug ? "active" : ""}`}
+                    onClick={() => navigate({ name: "channel", slug: channel.slug })}
+                  >
+                    <span className="swatch" style={{ background: channel.palette?.accent ?? "#888" }} />
+                    {channel.name}
+                  </div>
+                ))}
+              </React.Fragment>
+            );
+          })}
           <div
             className={`nav-item ${route.name === "new-channel" ? "active" : ""}`}
             onClick={() => navigate({ name: "new-channel" })}
@@ -155,7 +161,7 @@ export function App() {
               {route.name === "dashboard"
                 ? "Overview"
                 : route.name === "new"
-                  ? "New reel"
+                  ? "New video"
                   : route.name === "project"
                     ? "Production"
                     : route.name === "review"
@@ -200,7 +206,7 @@ export function App() {
               </button>
             )}
             <button className="btn btn-sm btn-primary" onClick={() => navigate({ name: "new" })}>
-              New reel
+              New video
             </button>
           </div>
         </div>
@@ -212,6 +218,7 @@ export function App() {
           <NewReel
             channels={channels}
             notify={notify}
+            initialChannel={route.channel}
             onCreated={(project) => navigate({ name: "project", id: project.id })}
           />
         )}
@@ -256,10 +263,15 @@ export function App() {
             channels={channels}
             navigate={navigate}
             health={health}
+            channelSlug={route.slug}
             title={channels.find((c) => c.slug === route.slug)?.name ?? route.slug}
             subtitle={
-              channels.find((c) => c.slug === route.slug)?.positioning ??
-              "Channel productions"
+              (() => {
+                const channel = channels.find((c) => c.slug === route.slug);
+                return channel
+                  ? `${modeLabel(channelMode(channel))} · ${channel.positioning ?? channel.niche}`
+                  : "Channel productions";
+              })()
             }
           />
         )}

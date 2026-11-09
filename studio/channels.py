@@ -30,6 +30,7 @@ def create_channel(
     point_of_view: str = "",
     accent: str = "",
     handle: str = "",
+    mode: str = "shorts",
 ) -> dict[str, Any]:
     """Copy a channel bundle, then replace the parts that make it a new brand.
 
@@ -61,10 +62,24 @@ def create_channel(
         channel["tone"] = [t.strip() for t in (tone if isinstance(tone, list) else tone.split(",")) if t.strip()]
     if point_of_view:
         channel["point_of_view"] = point_of_view.strip()
+    longform = str(mode).lower() == "longform"
     content = channel.setdefault("content", {})
+    content["mode"] = "longform" if longform else "shorts"
+    content["orientation"] = "landscape" if longform else "vertical"
+    content["caption_mode"] = "documentary" if longform else "clean"
     content.setdefault("series_name", channel["name"])
-    content.setdefault("caption_mode", "clean")
     content.setdefault("duration_policy", "standard")
+    defaults = channel.setdefault("defaults", {})
+    if longform:
+        content["target_minutes"] = 18.0
+        defaults["target_seconds"] = 1080
+        defaults["template_pool"] = ["documentary"]
+        defaults["hero_shots"] = 0
+    else:
+        if defaults.get("template_pool") == ["documentary"]:
+            defaults["template_pool"] = ["contrarian", "what_if", "myth_reality", "three_mistakes", "mechanism"]
+        defaults["target_seconds"] = 24
+        defaults.setdefault("hero_shots", 1)
     channel_path.write_text(yaml.safe_dump(channel, sort_keys=False))
 
     brand_path = target / "brand.yaml"

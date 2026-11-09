@@ -184,6 +184,9 @@ export function ProjectView({
             <StatusPill status={detail.status} />
             <span className="pill neutral">{channelSlug}</span>
             <span className="pill neutral">{detail.template}</span>
+            <span className={`pill ${detail.mode === "longform" ? "warn" : "neutral"}`}>
+              {detail.mode === "longform" ? "Long-form 16:9" : "Reels / Shorts 9:16"}
+            </span>
           </div>
           <h1>{detail.title}</h1>
           <div className="project-idea">{detail.idea}</div>

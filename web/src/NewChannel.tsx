@@ -16,6 +16,7 @@ export function NewChannel({
 }) {
   const source = channels[0]?.slug ?? "tech-ai";
   const [sourceSlug, setSourceSlug] = useState(source);
+  const [mode, setMode] = useState<"shorts" | "longform">("shorts");
   const [name, setName] = useState("");
   const [niche, setNiche] = useState("");
   const [positioning, setPositioning] = useState("");
@@ -44,6 +45,7 @@ export function NewChannel({
         point_of_view: pointOfView,
         accent,
         handle: handle.trim() || `@${slug}`,
+        mode,
       });
       notify(`Channel “${channel.name}” created`);
       onCreated(channel);
@@ -73,6 +75,21 @@ export function NewChannel({
           <div className="card card-pad">
             <div className="card-title" style={{ marginBottom: 12 }}>1 · Identity</div>
             <div className="channel-form">
+              <label className="field field-wide">
+                <span>Content type</span>
+                <div className="chips" style={{ marginTop: 2 }}>
+                  {(["shorts", "longform"] as const).map((value) => (
+                    <button
+                      key={value}
+                      className="chip"
+                      style={mode === value ? { borderColor: "var(--accent)", color: "var(--text)" } : undefined}
+                      onClick={() => setMode(value)}
+                    >
+                      {value === "shorts" ? "Reels / Shorts · 9:16" : "Long-form · 16:9"}
+                    </button>
+                  ))}
+                </div>
+              </label>
               <label className="field">
                 <span>Channel name</span>
                 <input
@@ -177,7 +194,7 @@ export function NewChannel({
                 <b>{name || "New channel"}</b>
               </div>
               <div className="tiny faint" style={{ marginTop: 8 }}>
-                {niche || "niche"} · {audience || "audience"}
+                {mode === "longform" ? "Long-form · 16:9" : "Reels / Shorts · 9:16"} · {niche || "niche"} · {audience || "audience"}
               </div>
               <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.5 }}>
                 {positioning || "Your positioning appears here."}
