@@ -18,6 +18,8 @@ export type Scene = {
   patternInterrupt?: string;
   chapter?: string;
   chapterTitle?: string;
+  visualMode?: string;
+  callouts?: string[];
   words: Word[];
 };
 

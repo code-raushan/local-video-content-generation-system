@@ -20,7 +20,7 @@ defaults:
   - documentary
   target_seconds: 1320
   sfx_style: minimal
-  hero_shots: 0
+  hero_shots: 1
   cta: Subscribe for the next chapter.
   music:
     bpm: 76
@@ -39,6 +39,7 @@ content:
   format_rotation:
     documentary: 1.0
   target_minutes: 22.0
+  motion_default: hero
 cadence:
   per_night: 1
   publish_window: 18:00-21:00

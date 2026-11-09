@@ -11,7 +11,7 @@ aspect ratio, visual cadence and renderer.
 | Frame | 1080×1920 | 1920×1080 |
 | Script | 5–7 scenes, 20–26s | 5–8 chapters, 24–42 scenes, 8–25 min |
 | Hook | 1–3s cold open | 15s cold open anchored on an anomaly |
-| Visuals | one still per scene | one landscape still per chapter, reused with camera motion |
+| Visuals | one still per scene | one landscape still per chapter, plus one optional LTX cold-open hero clip |
 | Captions | 2–4 word kinetic cards | chapter cards + short lower-third phrases |
 | Loop | pixel-matched tail card | consequence-led ending, no loop |
 | Renderer | `Reel` | `Documentary` |
@@ -58,6 +58,9 @@ template, and choose 8/12/15/18/22/25 minutes.
 - One landscape still per chapter is intentional: it keeps the 24 GB machine
   practical and gives the editor a consistent visual world. Add more stills only
   when the argument needs a new visual event.
+- Long-form motion is controlled by the **AI motion** switch when starting a
+  project: Off / 1 hero clip / 2 hero clips. One clip is the default and goes on
+  the cold open; the rest uses renderer camera motion over chapter stills.
 - Long-form rendering is minutes, not seconds. Use `caffeinate` and one job at a
   time.
 - Do not mix Shorts and long-form on a new channel until the format signal is

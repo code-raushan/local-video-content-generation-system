@@ -1,0 +1,30 @@
+handle: '@longarc'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#C94F3D'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: world-history documentary still, archival texture, wide landscapes,
+  muted colour, fine grain, no people, no text
+visual_motifs:
+- trade route across a desert at dusk
+- archival map on a dark table
+- port with ships and cranes
+- mountain pass in fog
+- ruins under a wide sky
+- railway and telegraph lines
+- museum object isolated in cold light
+safe_area:
+  top: 80
+  bottom: 120
+grade:
+  contrast: 1.08
+  saturation: 0.92
+  grain: 0.06
+video_motifs: []

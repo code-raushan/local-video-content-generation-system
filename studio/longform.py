@@ -36,7 +36,7 @@ Return ONLY JSON:
   "chapters": [
     {"title": str, "summary": str, "scenes": [
       {"beat": str, "narration": str, "caption": str, "visual": str,
-       "motion_prompt": str}
+       "motion_prompt": str, "visual_mode": str, "callouts": [str]}
     ]}
   ]
 }
@@ -87,6 +87,7 @@ def _fallback(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
                 caption=caption_from(title),
                 visual="wide landscape establishing shot, empty scene, no people, editorial documentary photography",
                 motion_prompt="slow push in, subtle parallax",
+                visual_mode="archive",
             ))
     words = sum(len(s.narration.split()) for s in scenes)
     return Script(
@@ -100,11 +101,57 @@ def _fallback(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
     )
 
 
+STYLE_RULES = {
+    "atlas_system": (
+        "Field Atlas system profile. Pick ONE machine, infrastructure or defense system.\n"
+        "Title formula: '[Name]: The system behind [consequence]'. Never use 'Give Me\n"
+        "N Minutes' or 'Click Forever'. The promise is to explain\n"
+        "how it works and why it changes the balance around it. Open on a concrete historical\n"
+        "anomaly or humiliation, then cut to the machine. Chapters should each solve one\n"
+        "engineering or strategic problem, with chapter names that sound like story beats,\n"
+        "not textbook headings. Visual language: cinematic cutaways, exploded views,\n"
+        "labeled parts, maps, test-range landscapes. Give each scene a visual_mode of\n"
+        "cutaway, diagram, map, archive, test or hardware, plus 2-4 short callouts\n"
+        "(part names, ranges, trade-offs) for the renderer overlay."
+    ),
+    "atlas_idea": (
+        "Field Atlas concept explainer. The title promises one hard idea becoming clear.\n"
+        "Use a title like 'The Mechanism Behind [Concept]' or '[Concept] Without the\n"
+        "Hand-Waving'. Never use 'Give Me N Minutes' or 'Click Forever'. Build the\n"
+        "chapter order from dependencies: background, piece 1, piece 2, ..., full walkthrough.\n"
+        "Every chapter must make one piece fully click before moving on. Visual language:\n"
+        "formula cards, code snippets, diagrams, worked examples, before/after comparisons.\n"
+        "Give each scene a visual_mode of formula, code, diagram, example or recap, plus\n"
+        "2-4 short callouts (the variables, steps or operations being taught)."
+    ),
+    "atlas_archive": (
+        "Field Atlas archive: one event, place or everyday object, mapped through plates.\n"
+        "chaptered by the argument. Visual language: archival stills, maps, terrain,\n"
+        "architecture and objects. Give each scene a visual_mode of archive, map, diagram\n"
+        "or object, plus 2-3 short callouts."
+    ),
+}
+
+
+def _atlas_title(style: str, topic: str, candidate: str) -> str:
+    low = (candidate or "").lower()
+    if "give me" not in low and "click forever" not in low:
+        return candidate.strip()
+    subject = re.sub(r"^(why|how|what|when|where)\s+", "", topic.strip(), flags=re.I)
+    subject = subject[:1].upper() + subject[1:] if subject else "This system"
+    if style == "atlas_system":
+        return f"{subject}: The system behind the consequence"
+    if style == "atlas_idea":
+        return f"The Mechanism Behind {subject}"
+    return f"The Long Arc of {subject}"
+
+
 def write_longform(brief: Brief, channel: dict[str, Any], template: dict[str, Any],
                    options: dict[str, Any]) -> Script:
     fallback = _fallback(brief, channel, template, options)
     if not llm.available() or not options.get("use_llm", True):
         return fallback
+    style = str(template.get("longform_style") or "atlas_archive")
     target = float(options.get("target_seconds") or template.get("target_seconds") or 900)
     prompt = {
         "topic": brief.topic,
@@ -116,6 +163,8 @@ def write_longform(brief: Brief, channel: dict[str, Any], template: dict[str, An
         "point_of_view": channel.get("point_of_view"),
         "target_minutes": round(target / 60, 1),
         "target_scenes": max(24, min(42, int(round(target / 28)))),
+        "longform_style": style,
+        "style_rules": STYLE_RULES.get(style, STYLE_RULES["atlas_archive"]),
         "verified_claims": [c.model_dump() for c in brief.usable_claims][:10],
         "unverified": not brief.verified,
         "banned_phrases": BANNED,
@@ -123,6 +172,11 @@ def write_longform(brief: Brief, channel: dict[str, Any], template: dict[str, An
         "visual_style": channel.get("brand", {}).get("visual_style", ""),
         "motifs": channel.get("brand", {}).get("visual_motifs", []),
         "series": (channel.get("content") or {}).get("series_name", ""),
+        "title_formula": (
+            "[Name]: The [system] That [consequence]"
+            if style == "atlas_system"
+            else "Give Me N Minutes, I Will Make X Click Forever"
+        ),
     }
     try:
         data = llm.json_chat(SYSTEM, json.dumps(prompt, indent=2), temperature=0.72,
@@ -152,6 +206,8 @@ def write_longform(brief: Brief, channel: dict[str, Any], template: dict[str, An
                 visual=str(raw.get("visual") or "").strip() or fallback.scenes[0].visual,
                 visual_type="still",
                 motion_prompt=str(raw.get("motion_prompt") or "slow cinematic push in"),
+                visual_mode=str(raw.get("visual_mode") or ("cutaway" if style == "atlas_system" else "diagram")),
+                callouts=[str(x).strip() for x in (raw.get("callouts") or []) if str(x).strip()][:4],
             ))
     if len(scenes) < 12:
         return fallback
@@ -160,7 +216,7 @@ def write_longform(brief: Brief, channel: dict[str, Any], template: dict[str, An
     scenes[0].narration = hook
     words = sum(len(s.narration.split()) for s in scenes)
     return Script(
-        title=str(data.get("title") or brief.topic),
+        title=_atlas_title(style, brief.topic, str(data.get("title") or brief.topic)),
         hook=hook,
         hook_score=score_hook(hook, brief.topic),
         thesis=str(data.get("thesis") or brief.angle),

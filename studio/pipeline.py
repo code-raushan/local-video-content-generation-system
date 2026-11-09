@@ -305,7 +305,7 @@ def stage_storyboard(ctx: Ctx) -> None:
     default_heroes = int(
         ctx.options.get("hero_shots", (ctx.channel.get("defaults") or {}).get("hero_shots", 1))
     )
-    hero_budget = default_heroes if (motion_backend != "none" and not longform) else 0
+    hero_budget = default_heroes if motion_backend != "none" else 0
     hero_indices = set()
     if hero_budget >= 2:
         hero_indices = {0, max(1, len(script.scenes) - 3)}
@@ -340,6 +340,16 @@ def stage_storyboard(ctx: Ctx) -> None:
             image_prompt = art.prompt_for(
                 {"visual": f"{visual}. Shot direction: {planned.subject}"},
                 brand.get("visual_style", "cinematic editorial photography"),
+            )
+        if longform and str(ctx.template.get("longform_style")) == "atlas_system":
+            image_prompt += (
+                " Technical cutaway or exploded-view composition, clean structural detail, "
+                "labeled engineering surfaces, no readable text, no logos, no people."
+            )
+        elif longform and str(ctx.template.get("longform_style")) == "atlas_idea":
+            image_prompt += (
+                " Clean editorial diagram or visualization background, high contrast, "
+                "clear geometry, no readable text, no logos, no people."
             )
         video_motif = video_motifs[i % len(video_motifs)] if video_motifs else ""
         if hero_safe and i in hero_indices:
@@ -378,6 +388,8 @@ def stage_storyboard(ctx: Ctx) -> None:
             "pattern_interrupt": "chapter_card" if longform and i and scene.chapter != script.scenes[i - 1].chapter else pattern_interrupt,
             "chapter": scene.chapter,
             "chapter_title": scene.chapter_title,
+            "visual_mode": scene.visual_mode,
+            "callouts": scene.callouts,
             "words": words[i] if i < len(words) else [],
             "image": None,
             "image_b": None,
@@ -431,7 +443,9 @@ def stage_stills(ctx: Ctx) -> None:
     thumb_dir.mkdir(parents=True, exist_ok=True)
     backend = settings()["backends"].get("stills", "procedural")
     longform = storyboard.mode == "longform"
-    chapter_images: dict[str, Path] = {}
+    dense_longform = str(ctx.template.get("longform_style")) in ("atlas_system", "atlas_idea")
+    chapter_images: dict[tuple[str, int], Path] = {}
+    chapter_seen: dict[str, int] = {}
     regen = ctx.options.get("regen_scenes") or []
     seed_bump = 7919 if regen else 0
     sharp_scores: list[tuple[float, int, Any, Path]] = []
@@ -461,8 +475,12 @@ def stage_stills(ctx: Ctx) -> None:
             sharp_scores.append((qc.image_sharpness(ROOT / existing["path"]), i, scene, ROOT / existing["path"]))
             continue
 
-        if longform and scene.chapter in chapter_images and not forced:
-            cached = chapter_images[scene.chapter]
+        chapter_index = chapter_seen.get(scene.chapter, 0)
+        chapter_seen[scene.chapter] = chapter_index + 1
+        image_slot = chapter_index // 2 if dense_longform else 0
+        image_key = (scene.chapter, image_slot)
+        if longform and image_key in chapter_images and not forced:
+            cached = chapter_images[image_key]
             scene.image = rel(cached)
             thumb = thumb_dir / f"{scene.id}.jpg"
             art.render_thumb(thumb, cached, width=480, height=270)
@@ -492,7 +510,7 @@ def stage_stills(ctx: Ctx) -> None:
             )
         art.render_thumb(thumb, path, width=480 if longform else 270, height=270 if longform else 480)
         if longform:
-            chapter_images[scene.chapter] = path
+            chapter_images[image_key] = path
         scene.image = rel(path)
         scene.thumb = rel(thumb)
         ctx.artifact("still", path, scene_id=scene.id, meta={"backend": backend})
@@ -716,7 +734,9 @@ def stage_motion(ctx: Ctx) -> None:
                 frames = _ltx_frames(scene.duration)
                 meta = local_models.ltx_i2v(
                     motion_prompt, ROOT / scene.image, candidate,
-                    width=704, height=1280, frames=frames,
+                    width=1280 if storyboard.mode == "longform" else 704,
+                    height=720 if storyboard.mode == "longform" else 1280,
+                    frames=frames,
                     seed=best_seed + attempt * 101,
                 )
                 meta["prompt"] = motion_prompt

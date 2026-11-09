@@ -135,9 +135,18 @@ The repository ships with two seeded channels and five research-backed channels:
 | The War Ledger (`war-ledger`) | Long-form | military history/geopolitics |
 | Before It Existed (`before-existed`) | Long-form | everyday history |
 | The Machine Room (`machine-room`) | Long-form | engineering explainers |
+| First Principles (`first-principles`) | Long-form | science/technical concepts |
+| Bharat Atlas (`bharat-atlas`) | Long-form | Indian history/civilisation |
+| The Long Arc (`long-arc`) | Long-form | world history |
+
+The house style is **Field Atlas**: map plates, cutaways, labeled callouts and a
+consequence-led chapter structure. Read `docs/FIELD_ATLAS.md`.
+
+![Field Atlas system-profile pilot](docs/screenshots/field-atlas.jpg)
 
 The research and 30-day test plan are in `docs/NICHE_RESEARCH_NOV2026.md`.
-Long-form uses 1920×1080, chaptered scripts, one landscape still per chapter and
+Long-form uses 1920×1080, chaptered scripts, one landscape still per chapter, an
+optional LTX hero clip on the cold open (Off / 1 / 2 via the AI motion switch) and
 the `Documentary` Remotion composition.
 
 ```bash

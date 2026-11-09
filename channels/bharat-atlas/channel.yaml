@@ -1,0 +1,48 @@
+slug: bharat-atlas
+name: Bharat Atlas
+niche: indian_history
+positioning: 'Indian history as a system: cities, rivers, trade routes, texts, temples,
+  railways and the institutions that held them together.'
+audience: Indian history and civilisation audiences, diaspora, curious general viewers
+promise: one non-obvious thing in under 30 seconds
+language: en
+tone:
+- measured
+- vivid
+- non-partisan
+point_of_view: India is best understood as a set of systems that outlasted their rulers.
+banned_angles:
+- partisan narratives
+- unverified numbers
+- fake archival footage
+defaults:
+  template_pool:
+  - documentary
+  target_seconds: 1200
+  sfx_style: minimal
+  hero_shots: 1
+  cta: Follow for the parts the headlines skip.
+  music:
+    bpm: 78
+    energy: 0.25
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: longform
+  orientation: landscape
+  caption_mode: documentary
+  series_name: Bharat Atlas
+  cold_open: The map looks empty until you see what moved through it.
+  sign_off: Subscribe for the next atlas.
+  format_rotation:
+    documentary: 1.0
+  target_minutes: 20.0
+  motion_default: hero
+cadence:
+  per_night: 1
+  publish_window: 18:00-21:00
+publishing:
+  drive_folder: gdrive:YouTube/bharat-atlas
+  disclosure: ai_generated

@@ -45,6 +45,8 @@ class ScriptScene(BaseModel):
     beat: str = ""
     chapter: str = ""
     chapter_title: str = ""
+    visual_mode: str = "archive"
+    callouts: list[str] = Field(default_factory=list)
 
 
 class Script(BaseModel):
@@ -83,6 +85,8 @@ class StoryboardScene(BaseModel):
     transition: Literal["cut", "fade", "wipe", "zoom"] = "fade"
     chapter: str = ""
     chapter_title: str = ""
+    visual_mode: str = "archive"
+    callouts: list[str] = Field(default_factory=list)
     shot_size: str = "medium"
     camera_move: str = "static"
     purpose: str = ""

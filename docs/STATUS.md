@@ -99,8 +99,10 @@ only video backend.
 - Telemetry: 117 completed stage jobs, exposed via `studio stats` / `/api/telemetry`.
 - Nightly automation is **off by default**; the scheduled script exits unless enabled.
 - Model installation is exposed in Settings → Models; installed models report Ready.
-- Five research-backed channels and a long-form documentary path are implemented;
-  see `docs/NICHE_RESEARCH_NOV2026.md` and `docs/LONGFORM.md`.
+- Ten channels are configured: four Reels/Shorts, six long-form.
+- Field Atlas house style is implemented in `docs/FIELD_ATLAS.md`.
+- System-profile and concept-explainer long-form formats are wired.
+- Pressure-hull pilot: 6 chapters, 1920×1080, 452s, QC 90, 287 MB master.
 - Content layer: `content_plan.json`, content score, 12 formats, hook lab and
   performance import are implemented; see `docs/CONTENT_SYSTEM.md`.
 
@@ -127,6 +129,7 @@ only video backend.
 - `docs/screenshots/calendar-grid.jpg` — dated week-grid planning view
 - `docs/screenshots/new-channel.jpg` — channel bundle creation
 - `docs/screenshots/documentary.jpg` — 1920×1080 documentary pilot
+- `docs/screenshots/field-atlas.jpg` — Field Atlas cutaway plates and callouts
 
 ## What is still open
 

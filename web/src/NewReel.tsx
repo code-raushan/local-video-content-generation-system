@@ -49,7 +49,7 @@ export function NewReel({
         options: {
           target_seconds: seconds,
           hero_safe: heroSafe,
-          hero_shots: isLongform ? 0 : heroShotCount,
+          hero_shots: heroShotCount,
         },
       });
       notify("Production queued");
@@ -267,9 +267,30 @@ export function NewReel({
                 </label>
               </>
             ) : (
-              <div className="tiny faint" style={{ marginTop: 12, lineHeight: 1.5 }}>
-                Long-form documentary mode: 16:9, chaptered narration, one landscape still per chapter, no hero clip.
-              </div>
+              <>
+                <div className="divider" />
+                <div className="row wrap" style={{ justifyContent: "space-between" }}>
+                  <span className="tiny faint">AI motion</span>
+                  <div className="chips">
+                    {[0, 1, 2].map((value) => (
+                      <button
+                        key={value}
+                        className="chip"
+                        style={heroShotCount === value
+                          ? { borderColor: "var(--accent)", color: "var(--text)" }
+                          : undefined}
+                        onClick={() => setHeroShotCount(value)}
+                      >
+                        {value === 0 ? "Off" : `${value} hero clip${value > 1 ? "s" : ""}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="tiny faint" style={{ marginTop: 6, lineHeight: 1.5 }}>
+                  One hero clip puts LTX motion on the cold open; the rest of the documentary uses
+                  landscape stills with camera movement. Two adds a second hero beat.
+                </div>
+              </>
             )}
           </div>
         </div>

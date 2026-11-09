@@ -1,0 +1,39 @@
+{
+  "id": "atlas_idea",
+  "name": "Atlas Idea",
+  "description": "Field Atlas concept explainer: one hard idea mapped through dependency-ordered chapters, formula plates, diagrams and a full walkthrough.",
+  "target_seconds": 1680,
+  "max_seconds": 3600,
+  "min_seconds": 900,
+  "beats": [
+    "promise",
+    "background",
+    "piece_1",
+    "piece_2",
+    "piece_3",
+    "piece_4",
+    "full_walkthrough",
+    "recap"
+  ],
+  "cut_style": "clean",
+  "caption_style": "documentary",
+  "caption_mode": "documentary",
+  "hook_style": "promise",
+  "mode": "longform",
+  "longform_style": "atlas_idea",
+  "orientation": "landscape",
+  "layers": {
+    "ai_video": 0.0,
+    "stills": 0.35,
+    "graphics": 0.65
+  },
+  "music": {
+    "bpm": 72,
+    "energy": 0.18
+  },
+  "content": {
+    "share_trigger": "utility",
+    "save_trigger": "framework",
+    "comment_prompt": "Which concept should click next?"
+  }
+}

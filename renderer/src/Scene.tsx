@@ -3,7 +3,7 @@ import {
   AbsoluteFill,
   Easing,
   Img,
-  OffthreadVideo,
+  Video,
   interpolate,
   staticFile,
   useCurrentFrame,
@@ -156,8 +156,9 @@ export const SceneView: React.FC<{
     >
       <AbsoluteFill style={{ transform: `scale(${scale * entrance * punch})` }}>
         {scene.clip ? (
-          <OffthreadVideo
+          <Video
             muted
+            loop
             src={staticFile(scene.clip)}
             style={{
               width: "100%",

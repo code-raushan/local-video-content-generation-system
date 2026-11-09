@@ -1,0 +1,30 @@
+handle: '@bharatatlas'
+palette:
+  bg: '#07090B'
+  panel: '#101318'
+  text: '#F3F0E8'
+  muted: '#8C929A'
+  accent: '#D99A4E'
+  accent2: '#E8C547'
+  line: '#232830'
+fonts:
+  display: Helvetica Neue
+  mono: SF Mono
+visual_style: Indian archival documentary still, warm stone and monsoon palette, tactile
+  materials, deep focus, no people, no text
+visual_motifs:
+- stepwell descending into dark water
+- monsoon clouds over a stone city
+- ancient stone relief in raking light
+- manuscript and palm leaf on cloth
+- river ghat at dawn
+- railway bridge across a dry riverbed
+- carved temple corridor, no people
+safe_area:
+  top: 80
+  bottom: 120
+grade:
+  contrast: 1.08
+  saturation: 0.92
+  grain: 0.06
+video_motifs: []

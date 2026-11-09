@@ -196,3 +196,13 @@ auto-repair 4.8 → 5.1; private-credit reel now QC 100.
 - [x] Five research-backed channels: Quiet Systems, Small Bets, The War Ledger, Before It Existed, The Machine Room
 - [x] 6.9-minute Hormuz pilot rendered end to end
 - [ ] Full 15–25 minute production run and thumbnail package
+
+
+## P16 — Field Atlas house style — `[x]`
+
+- [x] Original plate grammar: terrain, cutaway, route and index plates
+- [x] `atlas_system`, `atlas_idea` and `atlas_archive` long-form formats
+- [x] Labeled callouts, survey grid and plate labels in the documentary renderer
+- [x] Two plates per chapter for system/concept episodes
+- [x] First Principles, Bharat Atlas and The Long Arc channels
+- [x] Pressure-hull pilot: 6 chapters, 452s, QC 90, 287 MB master

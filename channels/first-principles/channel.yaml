@@ -1,0 +1,48 @@
+slug: first-principles
+name: First Principles
+niche: science_technology
+positioning: 'One hard scientific or technical idea per episode, mapped from first
+  principles until it clicks: the mechanism, the evidence, the trade-off and the consequence.'
+audience: engineers, scientists, technically curious viewers
+promise: one non-obvious thing in under 30 seconds
+language: en
+tone:
+- precise
+- cinematic
+- curious
+point_of_view: If you can see the mechanism, the idea stops being magic.
+banned_angles:
+- partisan narratives
+- unverified numbers
+- fake archival footage
+defaults:
+  template_pool:
+  - atlas_idea
+  target_seconds: 1500
+  sfx_style: minimal
+  hero_shots: 1
+  cta: Follow for the parts the headlines skip.
+  music:
+    bpm: 78
+    energy: 0.25
+autonomy:
+  gate_a: required
+  gate_b: required
+  auto_publish: false
+content:
+  mode: longform
+  orientation: landscape
+  caption_mode: documentary
+  series_name: First Principles
+  cold_open: The idea looks simple until you see what it is actually doing.
+  sign_off: Subscribe for the next idea that clicks.
+  format_rotation:
+    atlas_idea: 1.0
+  target_minutes: 25.0
+  motion_default: hero
+cadence:
+  per_night: 1
+  publish_window: 18:00-21:00
+publishing:
+  drive_folder: gdrive:YouTube/first-principles
+  disclosure: ai_generated

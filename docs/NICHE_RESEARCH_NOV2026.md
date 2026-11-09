@@ -85,6 +85,9 @@ and Signal / Noise.
 | **The War Ledger** | Long-form | military history / geopolitics | Proven 13–27 min faceless documentary category; high RPM; maps/logistics are local-friendly | 1/week |
 | **Before It Existed** | Long-form | everyday history | Proven "Before X existed" format; broad audience; period stills are cheap | 1–2/week |
 | **The Machine Room** | Long-form | engineering explainers | "How it works" teardowns are getting outsized traction; cutaways are visually clear | 1/week |
+| **First Principles** | Long-form | science/technical concepts | Concept explainers build trust and search demand; formulas/diagrams are local-friendly | 1/week |
+| **Bharat Atlas** | Long-form | Indian history/civilisation | Under-served Indian history audience, strong maps/archives, non-partisan positioning | 1/week |
+| **The Long Arc** | Long-form | world history | Broad evergreen demand for systems-led history | 1/week |
 
 The two existing channels remain:
 

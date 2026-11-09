@@ -1,0 +1,39 @@
+{
+  "id": "atlas_system",
+  "name": "Atlas System",
+  "description": "Field Atlas system profile: one machine, infrastructure or defense system mapped as terrain, with cutaway plates, labeled parts and consequence-led chapters.",
+  "target_seconds": 840,
+  "max_seconds": 1200,
+  "min_seconds": 480,
+  "beats": [
+    "cold_open",
+    "design_problem",
+    "engineering_trick",
+    "cost",
+    "deployment",
+    "turn",
+    "consequence",
+    "look_up"
+  ],
+  "cut_style": "cinematic",
+  "caption_style": "documentary",
+  "caption_mode": "documentary",
+  "hook_style": "anomaly",
+  "mode": "longform",
+  "longform_style": "atlas_system",
+  "orientation": "landscape",
+  "layers": {
+    "ai_video": 0.0,
+    "stills": 0.65,
+    "graphics": 0.35
+  },
+  "music": {
+    "bpm": 84,
+    "energy": 0.32
+  },
+  "content": {
+    "share_trigger": "surprise",
+    "save_trigger": "framework",
+    "comment_prompt": "What system should we index next?"
+  }
+}
