@@ -44,6 +44,15 @@ _CATALOG: list[dict[str, Any]] = [
         "commands": [["scripts/fetch_model.py", "mlx-community/flux2-klein-4b-4bit", "models/flux2-klein-4b-4bit"]],
     },
     {
+        "id": "flux9b",
+        "name": "FLUX.2 klein 9B",
+        "kind": "image",
+        "size_gb": 9.5,
+        "note": "Higher-detail keyframes. Preferred automatically when installed.",
+        "ready": lambda: (ROOT / "models/flux2-klein-9b-4bit/transformer/model.safetensors.index.json").exists(),
+        "commands": [["scripts/fetch_model.py", "mlx-community/flux2-klein-9b-4bit", "models/flux2-klein-9b-4bit"]],
+    },
+    {
         "id": "kokoro",
         "name": "Kokoro 82M",
         "kind": "voice",
@@ -67,6 +76,7 @@ _BY_ID = {item["id"]: item for item in _CATALOG}
 _PATHS = {
     "ltx": ROOT / "models/ltx-2.3-q4",
     "flux": ROOT / "models/flux2-klein-4b-4bit",
+    "flux9b": ROOT / "models/flux2-klein-9b-4bit",
     "kokoro": ROOT / "models/Kokoro-82M-8bit",
     "whisper": ROOT / "models/whisper-large-v3-turbo",
 }

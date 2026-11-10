@@ -11,7 +11,7 @@ Last updated: 2026-11-08
 | Research | Parallel Search | 8 sources, 6 sourced claims, real URLs |
 | Voice | Kokoro 82M 8-bit (MLX) | 48 kHz, 7 scenes in **26 s** |
 | Timing | Whisper large-v3-turbo (MLX) | word timestamps, **6 s** |
-| Keyframes | FLUX.2 klein 4B 4-bit | **22.7 s** per 704×1248 still, 3.6 GB peak MLX |
+| Keyframes | FLUX.2 klein 9B 4-bit | **137 s** per 1600×896 still at 8 steps; 4B fallback 68 s |
 | Video | LTX-2.3 q4 I2V | 33 frames **170 s**, 121 frames **~570 s**, ~15.6 GB peak, 0 swaps |
 | Edit | Remotion + ffmpeg | 47 s reel rendered at CRF 14, master is a stream copy |
 | AI review | GLM-5.3 Flash | timestamped cut notes + 3 fixes at Gate B |

@@ -20,7 +20,7 @@ video, editing and mastering run on the machine.
 
 ### Latest reels, rendered locally on a 24 GB M4 Pro
 
-One LTX image-to-video hero shot per reel, FLUX.2 keyframes, Kokoro narration,
+One LTX image-to-video hero shot per reel, FLUX.2 klein 9B keyframes (4B fallback), Kokoro narration,
 Whisper timing, authored kinetic captions and a Remotion edit. No cloud render,
 no burned-in handle, no scene counter.
 
@@ -222,12 +222,12 @@ python scripts/fetch_model.py mlx-community/whisper-large-v3-turbo-asr-fp16 mode
 </details>
 
 <details>
-<summary><b>Images (FLUX.2 klein 4B)</b></summary>
+<summary><b>Images (FLUX.2 klein 9B, 4B fallback)</b></summary>
 
 ```bash
 uv venv --python 3.12 .venv-image
 uv pip install --python .venv-image/bin/python mflux
-python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-klein-4b-4bit
+python scripts/fetch_model.py mlx-community/flux2-klein-9b-4bit models/flux2-klein-9b-4bit
 ```
 
 </details>
@@ -268,7 +268,7 @@ studio doctor
 ✓ Remotion renderer
 ✓ Kokoro 82M (local voice)
 ✓ Whisper turbo (word timing)
-✓ FLUX.2 klein 4B (keyframes)
+✓ FLUX.2 klein 9B (keyframes)
 ✓ LTX-2.3 I2V (hero video)   → services/ltx-2-mlx + models/ltx-2.3-q4
 ✓ LLM API (script quality)
 ✓ Research API (verified claims)
@@ -355,7 +355,7 @@ research → script → voice → align → storyboard → stills
 | `voice` | narration per scene | Kokoro 82M / macOS `say` |
 | `align` | word-level timestamps | Whisper turbo / heuristic |
 | `storyboard` | real durations, prompts, transitions, b-roll flags | orchestrator |
-| `stills` | 704×1248 keyframe → upscale to 1080×1920 | FLUX.2 klein 4B |
+| `stills` | 896×1600 / 1600×896 keyframe → upscale | FLUX.2 klein 9B (4B fallback) |
 | `gate_a` | human review of story + keyframes | studio UI |
 | `motion` | 1 hero clip | **LTX-2.3 I2V** |
 | `music` / `sfx` | score + whooshes/impacts/riser | numpy synth |
@@ -414,12 +414,15 @@ Scene revisions delete only that scene's stills plus the downstream render/QC/ga
 ### Voice and timing
 
 - **Kokoro 82M 8-bit** via `mlx-audio`, 48 kHz, male narrator `am_michael`, ~26 s for a 7-scene script.
+- **FLUX.2 klein 9B** is preferred for keyframes when installed; the 4B remains a
+  fallback. Images are prompted as unlabelled plates (no text, labels, code or UI);
+  labels and callouts are rendered by Remotion, so generated text cannot go wrong.
 - **Whisper large-v3-turbo** word timestamps, ~6 s per narration track.
 - macOS `say` remains as a last-resort narrator fallback.
 
 ### Images
 
-- **FLUX.2 klein 4B 4-bit** via `mflux`: 896×1600 stills, sharper detail, then a short
+- **FLUX.2 klein 9B 4-bit** via `mflux`: 1600×896 landscape / 896×1600 vertical, 8 steps, then a short
   Lanczos + unsharp pass to 1080×1920. ~35–45 s per still, < 6 GB peak.
 - Upscaled to 1080×1920 with Lanczos.
 - Prompt template per channel: palette, lighting, lens language, motifs, no text/logos.
@@ -756,7 +759,7 @@ Check before monetising a channel:
 
 | Component | License |
 |---|---|
-| FLUX.2 klein 4B | Apache-2.0 |
+| FLUX.2 klein 9B | Apache-2.0 |
 | Kokoro 82M | Apache-2.0 |
 | Whisper | MIT |
 | Remotion | Free for individuals and teams ≤ 3; company licence above that |

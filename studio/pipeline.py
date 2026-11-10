@@ -158,6 +158,20 @@ class Ctx:
 
 # --------------------------------------------------------------------------- stages
 
+_IMAGE_TEXT_WORDS = re.compile(
+    r"\b(labeled|labelled|labels?|lettering|typography|signage|captions?|subtitles?|"
+    r"text|words|writing|ui|user interface)\b",
+    re.I,
+)
+
+
+def _image_prompt_clean(prompt: str) -> str:
+    text = _IMAGE_TEXT_WORDS.sub("", prompt or "")
+    text = re.sub(r"\s{2,}", " ", text).strip(" ,.")
+    return (text + ". Unlabelled surfaces, blank panels, no lettering, no labels, "
+            "no text, no logos, no watermarks.").strip()
+
+
 def _longform(ctx: Ctx) -> bool:
     return (
         str(ctx.template.get("mode") or "").lower() == "longform"
@@ -344,7 +358,7 @@ def stage_storyboard(ctx: Ctx) -> None:
         if longform and str(ctx.template.get("longform_style")) == "atlas_system":
             image_prompt += (
                 " Technical cutaway or exploded-view composition, clean structural detail, "
-                "labeled engineering surfaces, no readable text, no logos, no people."
+                "unlabelled surfaces, blank panels, no lettering, no labels, no people."
             )
         elif longform and str(ctx.template.get("longform_style")) == "atlas_idea":
             image_prompt += (
@@ -368,6 +382,7 @@ def stage_storyboard(ctx: Ctx) -> None:
             "Slow dolly forward, stable exposure, cinematic film grain."
         ) if (visual_type == "ai_video" and video_motif) else ""
 
+        image_prompt = _image_prompt_clean(image_prompt)
         scenes.append({
             "id": scene.id,
             "index": i,
@@ -442,6 +457,8 @@ def stage_stills(ctx: Ctx) -> None:
     still_dir.mkdir(parents=True, exist_ok=True)
     thumb_dir.mkdir(parents=True, exist_ok=True)
     backend = settings()["backends"].get("stills", "procedural")
+    image_steps = int(ctx.template.get("image_steps") or settings().get("images", {}).get("steps", 8))
+    image_guidance = settings().get("images", {}).get("guidance", 3.5)
     longform = storyboard.mode == "longform"
     dense_longform = str(ctx.template.get("longform_style")) in ("atlas_system", "atlas_idea")
     chapter_images: dict[tuple[str, int], Path] = {}
@@ -494,7 +511,9 @@ def stage_stills(ctx: Ctx) -> None:
                 scene.image_prompt, raw,
                 width=1600 if longform else 896, height=896 if longform else 1600,
                 seed=1000 + i * 37 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
-                steps=int(ctx.template.get("image_steps", 4)),
+                steps=image_steps,
+                guidance=image_guidance,
+                negative_prompt=local_models.NEGATIVE_IMAGE_PROMPT,
             )
             _upscale(raw, path, storyboard.width, storyboard.height)
             raw.unlink(missing_ok=True)
@@ -527,10 +546,12 @@ def stage_stills(ctx: Ctx) -> None:
                 )
                 raw_alt = still_dir / f"{scene.id}_b_raw.jpg"
                 meta = local_models.flux_image(
-                    alt_prompt, raw_alt,
+                    _image_prompt_clean(alt_prompt), raw_alt,
                     width=896, height=1600,
                     seed=2000 + i * 53 + sum(ord(c) for c in storyboard.title[:20]) + seed_bump,
-                    steps=int(ctx.template.get("image_steps", 4)),
+                    steps=image_steps,
+                    guidance=image_guidance,
+                    negative_prompt=local_models.NEGATIVE_IMAGE_PROMPT,
                 )
                 _upscale(raw_alt, alt, storyboard.width, storyboard.height)
                 raw_alt.unlink(missing_ok=True)
@@ -568,9 +589,11 @@ def stage_stills(ctx: Ctx) -> None:
             candidate = still_dir / f"{scene.id}_repair.jpg"
             try:
                 meta = local_models.flux_image(
-                    prompt, raw, width=896, height=1600,
+                    _image_prompt_clean(prompt), raw, width=896, height=1600,
                     seed=9000 + i * 101 + seed_bump,
-                    steps=int(ctx.template.get("image_steps", 4)),
+                    steps=image_steps,
+                    guidance=image_guidance,
+                    negative_prompt=local_models.NEGATIVE_IMAGE_PROMPT,
                 )
                 _upscale(raw, candidate, storyboard.width, storyboard.height)
                 raw.unlink(missing_ok=True)

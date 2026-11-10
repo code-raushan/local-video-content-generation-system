@@ -43,7 +43,11 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     models = local_models.status()
     checks.append((models["kokoro"], "Kokoro 82M (local voice)", "python scripts/fetch_model.py mlx-community/Kokoro-82M-8bit models/Kokoro-82M-8bit"))
     checks.append((models["whisper"], "Whisper turbo (word timing)", "python scripts/fetch_model.py mlx-community/whisper-large-v3-turbo-asr-fp16 models/whisper-large-v3-turbo"))
-    checks.append((models["flux"], "FLUX.2 klein 4B (keyframes)", "python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-klein-4b-4bit"))
+    from .local_models import FLUX_MODEL_9B
+    if (FLUX_MODEL_9B / "transformer/model.safetensors.index.json").exists():
+        checks.append((True, "FLUX.2 klein 9B (keyframes)", "installed"))
+    else:
+        checks.append((models["flux"], "FLUX.2 klein 4B (keyframes)", "python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-klein-4b-4bit"))
     checks.append((models.get("ltx"), "LTX-2.3 I2V (hero video)", "install services/ltx-2-mlx + models/ltx-2.3-q4"))
     checks.append((llm.available(), "LLM API (script quality)", "set STUDIO_LLM_BASE_URL / API_KEY / MODEL"))
     checks.append((research.available(), "Research API (verified claims)", "set STUDIO_RESEARCH_API_KEY"))

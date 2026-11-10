@@ -67,7 +67,7 @@ if [ "$WITH_MODELS" = "1" ]; then
   echo "==> Model weights (~32 GB; this is the long step)"
   .venv/bin/python scripts/fetch_model.py mlx-community/Kokoro-82M-8bit models/Kokoro-82M-8bit
   .venv/bin/python scripts/fetch_model.py mlx-community/whisper-large-v3-turbo-asr-fp16 models/whisper-large-v3-turbo
-  .venv/bin/python scripts/fetch_model.py mlx-community/flux2-klein-4b-4bit models/flux2-klein-4b-4bit
+  .venv/bin/python scripts/fetch_model.py mlx-community/flux2-klein-9b-4bit models/flux2-klein-9b-4bit
   .venv/bin/python scripts/fetch_model.py dgrauet/ltx-2.3-mlx-q4 models/ltx-2.3-q4 \
     "transformer-distilled.safetensors" "connector.safetensors" \
     "vae_decoder.safetensors" "vae_encoder.safetensors" "vocoder.safetensors" \

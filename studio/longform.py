@@ -120,7 +120,9 @@ STYLE_RULES = {
         "Hand-Waving'. Never use 'Give Me N Minutes' or 'Click Forever'. Build the\n"
         "chapter order from dependencies: background, piece 1, piece 2, ..., full walkthrough.\n"
         "Every chapter must make one piece fully click before moving on. Visual language:\n"
-        "formula cards, code snippets, diagrams, worked examples, before/after comparisons.\n"
+        "clean unlabelled diagram backgrounds, abstract formula geometry, worked-example\n"
+        "surfaces and before/after comparisons. The renderer carries the actual symbols\n"
+        "and labels; the image itself must contain no readable text or code.\n"
         "Give each scene a visual_mode of formula, code, diagram, example or recap, plus\n"
         "2-4 short callouts (the variables, steps or operations being taught)."
     ),

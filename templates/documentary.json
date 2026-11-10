@@ -35,5 +35,6 @@
     "save_trigger": "framework",
     "comment_prompt": "What would you add to the ledger?"
   },
-  "longform_style": "atlas_archive"
+  "longform_style": "atlas_archive",
+  "image_steps": 8
 }

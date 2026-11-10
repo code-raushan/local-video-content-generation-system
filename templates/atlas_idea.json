@@ -35,5 +35,6 @@
     "share_trigger": "utility",
     "save_trigger": "framework",
     "comment_prompt": "Which concept should click next?"
-  }
+  },
+  "image_steps": 8
 }

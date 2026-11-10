@@ -88,7 +88,8 @@ Thumbnail rules:
 - 20–35 minutes for Atlas Idea
 - 6 chapters, 24–36 scenes
 - 2 stills per chapter; 1 optional LTX hero clip
-- callouts on the diagram/cutaway plates
+- callouts on the diagram/cutaway plates; images themselves are unlabelled
+- no text, labels, code or UI inside generated images; the renderer owns all type
 - male narrator, restrained score, no whoosh spam
 - render at 1920×1080, CRF 21 for long-form
 - no fabricated numbers; unverified means qualitative

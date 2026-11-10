@@ -42,10 +42,15 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "llm_model": "",
         "research": "auto",     # auto | none
         "stills": "procedural",  # procedural | mflux
+        "stills_model": "",     # optional relative model path; auto prefers 9B
         "motion": "none",       # none | ltx
         "voice": "say",         # say | mlx
         "music": "synth",       # synth | acestep
         "align": "heuristic",   # heuristic | whisper
+    },
+    "images": {
+        "steps": 8,
+        "guidance": 3.5,
     },
     "render": {
         "width": 1080,

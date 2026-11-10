@@ -25,6 +25,13 @@ GEMMA_MODEL = ROOT / "models/gemma-3-12b-4bit"
 KOKORO_MODEL = ROOT / "models/Kokoro-82M-8bit"
 WHISPER_MODEL = ROOT / "models/whisper-large-v3-turbo"
 FLUX_MODEL = ROOT / "models" / "flux2-klein-4b-4bit"
+FLUX_MODEL_9B = ROOT / "models" / "flux2-klein-9b-4bit"
+
+NEGATIVE_IMAGE_PROMPT = (
+    "text, letters, words, lettering, labels, captions, subtitles, typography, "
+    "signage, watermark, logo, UI, gibberish writing, blurry, low quality, "
+    "distorted, deformed, extra objects, duplicate parts, warped geometry"
+)
 
 
 def _env() -> dict[str, str]:
@@ -117,15 +124,28 @@ def whisper_words(audio: Path, out_json: Path, model: str | None = None) -> list
 # --------------------------------------------------------------------------- image
 
 def flux_image(prompt: str, out: Path, *, width: int = 704, height: int = 1248,
-               seed: int = 7, steps: int = 4, model: str | None = None,
-               low_ram: bool = True) -> dict[str, Any]:
+               seed: int = 7, steps: int = 8, model: str | None = None,
+               low_ram: bool = True, negative_prompt: str | None = None,
+               guidance: float | None = None) -> dict[str, Any]:
     if not IMAGE_BIN.exists():
         raise RuntimeError("image venv missing (.venv-image)")
     out.parent.mkdir(parents=True, exist_ok=True)
-    resolved = model or (
-        str(FLUX_MODEL) if (FLUX_MODEL / "transformer").exists()
-        else "mlx-community/flux2-klein-4b-4bit"
-    )
+    configured = ""
+    try:
+        from .config import settings
+        configured = str(settings().get("backends", {}).get("stills_model") or "")
+    except Exception:  # noqa: BLE001
+        pass
+    if model:
+        resolved = model
+    elif configured and (ROOT / configured / "transformer").exists():
+        resolved = str(ROOT / configured)
+    elif (FLUX_MODEL_9B / "transformer/model.safetensors.index.json").exists():
+        resolved = str(FLUX_MODEL_9B)
+    elif (FLUX_MODEL / "transformer").exists():
+        resolved = str(FLUX_MODEL)
+    else:
+        resolved = "mlx-community/flux2-klein-4b-4bit"
     cmd = [
         str(IMAGE_BIN),
         "--model", resolved,
@@ -136,10 +156,22 @@ def flux_image(prompt: str, out: Path, *, width: int = 704, height: int = 1248,
         "--seed", str(seed),
         "--output", str(out),
     ]
+    # FLUX.2 explicitly rejects negative prompts; keep them for models that support it.
+    if negative_prompt and "flux2" not in resolved.lower():
+        cmd.extend(["--negative-prompt", negative_prompt])
+    if guidance is not None and "flux2" not in resolved.lower():
+        cmd.extend(["--guidance", str(guidance)])
     if low_ram:
         cmd.append("--low-ram")
     started = time.time()
     result = _run(cmd, timeout=3600)
+    if (result.returncode != 0 or not out.exists()) and resolved == str(FLUX_MODEL_9B) and (FLUX_MODEL / "transformer").exists():
+        # A 9B model can OOM on a busy 24 GB machine. Keep the 4B as a safe fallback.
+        return flux_image(
+            prompt, out, width=width, height=height, seed=seed, steps=steps,
+            model=str(FLUX_MODEL), low_ram=low_ram, negative_prompt=negative_prompt,
+            guidance=guidance,
+        )
     if result.returncode != 0 or not out.exists():
         _fail("mflux", result)
     return {"seconds": round(time.time() - started, 1), "engine": resolved}
