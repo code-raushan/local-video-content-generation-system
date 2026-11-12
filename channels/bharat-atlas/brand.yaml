@@ -18,7 +18,7 @@ visual_motifs:
 - ancient stone relief in raking light
 - manuscript and palm leaf on cloth
 - river ghat at dawn
-- railway bridge across a dry riverbed
+- ancient stone causeway across a dry riverbed
 - carved temple corridor, no people
 safe_area:
   top: 80
@@ -28,3 +28,10 @@ grade:
   saturation: 0.92
   grain: 0.06
 video_motifs: []
+hero_motifs:
+- wide view of a fortified city across broad water at dusk, empty scene, no people
+- ancient stone edict standing beside a wide road at dawn, empty landscape, no people
+- monsoon clouds over a stone city and river ghat, empty scene, no people
+- wide landscape with a carved rock face in raking light, illegible marks, no people
+- empty stone corridor with carved pillars and deep shadow, no people
+- wide river ghat at dawn with moored timber boats, no people

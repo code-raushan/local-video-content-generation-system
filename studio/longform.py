@@ -177,7 +177,9 @@ def write_longform(brief: Brief, channel: dict[str, Any], template: dict[str, An
         "title_formula": (
             "[Name]: The [system] That [consequence]"
             if style == "atlas_system"
-            else "Give Me N Minutes, I Will Make X Click Forever"
+            else "The Mechanism Behind [Concept]"
+            if style == "atlas_idea"
+            else "[Place or event]: The [system] That [consequence]"
         ),
     }
     try:

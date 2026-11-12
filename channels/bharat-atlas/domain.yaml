@@ -1,6 +1,6 @@
 research:
-  source_packs: [arxiv, hacker_news, company_engineering_blogs, semianalysis]
-  preferred_recency_days: 45
+  source_packs: [archives, museums, academic, primary_sources]
+  preferred_recency_days: 3650
   require_primary_source: true
 
 claims:
@@ -9,10 +9,10 @@ claims:
   hedging_style: direct
 
 vocabulary:
-  use: [latency, tokens per second, gross margin, distribution, moat, constraint]
+  use: [edict, inscription, route, administration, excavation, monsoon, trade, corpus]
   avoid: [revolutionary, unprecedented, seamless, game-changer, paradigm shift]
 
-hashtags: [ai, tech, startups, engineering, llm, infrastructure]
+hashtags: [indianhistory, mauryanempire, ancientindia, bharat, archaeology, ashoka, pataliputra, history]
 
 compliance:
   disclaimers: []

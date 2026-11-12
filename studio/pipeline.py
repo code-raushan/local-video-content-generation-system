@@ -166,7 +166,24 @@ _IMAGE_TEXT_WORDS = re.compile(
 
 
 def _image_prompt_clean(prompt: str) -> str:
-    text = _IMAGE_TEXT_WORDS.sub("", prompt or "")
+    text = prompt or ""
+    # Drop whole negative text/label clauses first so stripping the words does
+    # not leave fragments like "no people,., no logos".
+    text = re.sub(
+        r"\b(?:no|without|free of)\s+(?:any\s+|readable\s+|visible\s+)?"
+        r"(?:text|labels?|lettering|typography|signage|captions?|subtitles?|logos?|watermarks?)\b",
+        "",
+        text,
+        flags=re.I,
+    )
+    text = _IMAGE_TEXT_WORDS.sub("", text)
+    text = re.sub(r"\b(?:no|without|free of)\s+(?:readable\s+|visible\s+|any\s+)?(?=[,.;]|$)",
+                  "", text, flags=re.I)
+    text = re.sub(r"\b(?:or|and)\s*(?=[,.;]|$)", "", text, flags=re.I)
+    text = re.sub(r",\s*([.;])", r"\1", text)
+    text = re.sub(r"\.\s*,", ".", text)
+    text = re.sub(r"\s*,\s*,+", ",", text)
+    text = re.sub(r"\s+([,.;])", r"\1", text)
     text = re.sub(r"\s{2,}", " ", text).strip(" ,.")
     return (text + ". Unlabelled surfaces, blank panels, no lettering, no labels, "
             "no text, no logos, no watermarks.").strip()
@@ -1060,7 +1077,10 @@ def _hashtags(ctx: Ctx) -> str:
     domain = ctx.channel.get("domain") or {}
     tags = [f"#{t}" for t in (domain.get("hashtags") or [])]
     niche = ctx.channel.get("niche", "business").replace("_", "")
-    tags += [f"#{niche}", "#shorts", "#reels"]
+    if _longform(ctx):
+        tags += [f"#{niche}", "#documentary", "#history"]
+    else:
+        tags += [f"#{niche}", "#shorts", "#reels"]
     seen = []
     for tag in tags:
         clean = re.sub(r"[^#A-Za-z0-9]", "", tag)

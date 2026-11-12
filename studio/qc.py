@@ -116,8 +116,11 @@ def _colour_flicker(video: Path, scenes: list[dict[str, Any]]) -> float:
                 subprocess.run([
                     "ffmpeg", "-y", "-loglevel", "error", "-ss", f"{span_start:.2f}",
                     "-t", f"{span_duration:.2f}", "-i", str(video),
-                    "-vf", "fps=4,scale=32:32", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                    str(raw),
+                    # Measure the picture, not the top/bottom overlay fades. Cold-open
+                    # cards and captions intentionally appear/disappear, which would
+                    # otherwise read as a full-frame colour strobe.
+                    "-vf", "fps=4,crop=iw*0.6:ih*0.6,scale=32:32", "-f", "rawvideo",
+                    "-pix_fmt", "rgb24", str(raw),
                 ], capture_output=True, timeout=60)
                 if not raw.exists():
                     continue

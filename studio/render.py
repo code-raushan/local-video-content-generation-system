@@ -129,7 +129,8 @@ def render(project_id: str, props_path: Path, out: Path, frames: str | None = No
     ]
     if frames:
         args.append(f"--frames={frames}")
-    check(args, timeout=3600, cwd=RENDERER)
+    timeout = int(settings().get("render", {}).get("timeout_seconds", 3600))
+    check(args, timeout=timeout, cwd=RENDERER)
     return out
 
 
